@@ -211,6 +211,7 @@ const typeDefs = gql`
   }
 
   type ReleaseWorld {
+    publicCreatorHref: String
     publicCanon: Boolean
     id: ID!
     ownerId: String!
@@ -371,6 +372,7 @@ const typeDefs = gql`
   type HypothesisFeedback { statement: String history: [HypothesisResponseEvent!]  id: ID! hypothesisKey: String! subjectType: String! subjectId: ID! hypothesisType: String! engineVersion: String! evidenceHash: String! response: HypothesisResponse! note: String createdAt: String! updatedAt: String! }
   input HypothesisFeedbackInput { statement: String  subjectType: String! subjectId: ID! hypothesisType: String! engineVersion: String! evidenceHash: String! response: HypothesisResponse note: String }
   type ReleaseTrack {
+    publicCreatorHref: String
     lyrics: SongLyrics
     lyricsUpdatedAt: String
     songMoments: [SongMoment!]
@@ -789,7 +791,14 @@ const typeDefs = gql`
   }
 
   # 📖 Queries
+  type PublicCreatorLink { title: String! href: String! }
+  type PublicCreatorSong { id: ID! title: String! worldId: ID realmId: Int trackNumber: Int! isFocusTrack: Boolean! publicCanon: Boolean! audioUrl: String }
+  type PublicCreatorWorld { id: ID! title: String! slug: String! releaseType: String! summary: String! artwork: String href: String! }
+  type PublicCreatorMedia { id: ID! title: String! description: String! url: String! thumbnail: String topic: String! }
+  type PublicCreatorUniverse { id: ID! name: String! tagline: String! bio: String! avatarUrl: String heroUrl: String featuredWorldId: ID worlds: [PublicCreatorWorld!]! tracks: [PublicCreatorSong!]! media: [PublicCreatorMedia!]! offers: [PublicCreatorLink!]! }
   type Query {
+    publicCreatorUniverse(creatorId: ID!): PublicCreatorUniverse
+
     myCreativeExperiments: [CreativeExperiment!]!
     myCreativePaths: [CreativePath!]!
     myIntelligenceHiddenTrackIds: [ID!]!

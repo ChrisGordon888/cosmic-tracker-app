@@ -49,6 +49,7 @@ export const GET_CREATOR_ONBOARDING_PROFILE = gql`
     query GetCreatorOnboardingProfile {
         getCreatorOnboardingProfile {
             id
+            ownerId
             artistName
             slug
             displayName
@@ -242,6 +243,7 @@ export const GET_CREATOR_ONBOARDING_REVIEW = gql`
         }
         getCreatorOnboardingProfile {
             id
+            ownerId
             artistName
             slug
             displayName
@@ -339,6 +341,7 @@ export type CreatorOnboardingProgressData = {
 
 
 export type CreatorOnboardingProfile = {
+    ownerId: string;
     id: string;
     artistName: string;
     slug: string;

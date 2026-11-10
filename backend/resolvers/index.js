@@ -1555,8 +1555,10 @@ async function saveOpportunityChange(record, user, update) {
     return saved;
 }
 
+const publicCreatorUniverse = require('../lib/publicCreatorUniverse').createPublicCreatorUniverse({CreativeProfile,User,ReleaseWorld,ReleaseTrack,ReleaseAsset,CommerceMedia:require('../models/CommerceMedia'),CommerceOffering:require('../models/CommerceOffering'),CommerceProvider:require('../models/CommerceProvider')});
 const intelligenceResolvers = require('../lib/intelligenceResolvers')(requireCreator);
 module.exports = {
+    ReleaseWorld: { publicCreatorHref: world => publicCreatorUniverse.href(world) },
     AudioFeatureProfile: { generatedAt: profile => new Date(profile.generatedAt).toISOString() },
     HypothesisResponseEvent: { at: event => new Date(event.at).toISOString() },
     SongLyrics: { updatedAt: lyrics => lyrics.updatedAt ? new Date(lyrics.updatedAt).toISOString() : null },
@@ -1570,6 +1572,7 @@ module.exports = {
     },
     CreativeRealmDecision: { at: event => new Date(event.at).toISOString() },
     ReleaseTrack: {
+        publicCreatorHref: track => publicCreatorUniverse.href(track),
         lyrics: (track, _, { user }) => user?.id && String(user.id) === String(track.ownerId) ? (track.lyrics || { text: '', status: 'DRAFT' }) : null,
         lyricsUpdatedAt: (track, _, { user }) => user?.id && String(user.id) === String(track.ownerId) && track.lyrics?.updatedAt ? new Date(track.lyrics.updatedAt).toISOString() : null,
         songMoments: (track, _, { user }) => user?.id && String(user.id) === String(track.ownerId) ? [...(track.songMoments || [])].sort((a,b)=>a.timeSeconds-b.timeSeconds) : null,
@@ -1652,6 +1655,7 @@ module.exports = {
                 return rank(a) - rank(b);
             });
         },
+        publicCreatorUniverse: (_, { creatorId }) => publicCreatorUniverse.get(creatorId),
         getShareableTrack: async (_, { id }) => {
             const track = await ReleaseTrack.findOne({ _id: id, ...publicCatalogFilter, status: { $ne: 'archived' }, visibility: { $in: ['public','listed'] } });
             if (!track) return null;

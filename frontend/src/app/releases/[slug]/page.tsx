@@ -20,6 +20,7 @@ import '@/styles/releaseWorld.css';
 
 const RELEASE_WORLD_FIELDS = gql`
   fragment ReleaseWorldFields on ReleaseWorld {
+    publicCreatorHref
     id
     title
     slug
@@ -139,6 +140,7 @@ const GET_RELEASE_PAGE_PUBLIC_DATA = gql`
 `;
 
 type ReleaseWorld = {
+    publicCreatorHref?: string | null;
     id: string;
     title: string;
     slug: string;
@@ -575,6 +577,7 @@ function ReleasePageContent() {
                 }}
                 navigation={<>
                     <Link href="/nexus">Explore Nexus</Link>
+                    {world.publicCreatorHref && <Link href={world.publicCreatorHref}>Artist universe →</Link>}
                     {world.visibility === 'public' && <ReleaseShareButton title={world.title} description={world.oneLineSummary?.trim() || undefined} slug={world.slug} worldId={world.id} />}
                     {isCreatorView && <>
                         <Link href={`/releases/${world.slug}/board`}>Open Workshop</Link>
