@@ -1558,6 +1558,7 @@ async function saveOpportunityChange(record, user, update) {
 const publicCreatorUniverse = require('../lib/publicCreatorUniverse').createPublicCreatorUniverse({CreativeProfile,User,ReleaseWorld,ReleaseTrack,ReleaseAsset,CommerceMedia:require('../models/CommerceMedia'),CommerceOffering:require('../models/CommerceOffering'),CommerceProvider:require('../models/CommerceProvider')});
 const intelligenceResolvers = require('../lib/intelligenceResolvers')(requireCreator);
 module.exports = {
+    CreativeProfile: { publicUniverseHref: profile => profile.isPublic ? publicCreatorUniverse.href({ownerId:profile.ownerId,creativeProfileId:profile._id||profile.id}) : null },
     ReleaseWorld: { publicCreatorHref: world => publicCreatorUniverse.href(world) },
     AudioFeatureProfile: { generatedAt: profile => new Date(profile.generatedAt).toISOString() },
     HypothesisResponseEvent: { at: event => new Date(event.at).toISOString() },

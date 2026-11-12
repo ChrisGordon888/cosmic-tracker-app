@@ -24,3 +24,12 @@ test('associated media and offers remain scoped and unpublished references are o
  }finally{if(old===undefined)delete process.env.SERVICES_OPERATOR_ID;else process.env.SERVICES_OPERATOR_ID=old;}
 });
 test('frontend Universe query matches the actual schema',()=>{const fs=require('node:fs'),{parse,validate,buildASTSchema}=require('graphql');const source=fs.readFileSync(require('node:path').join(__dirname,'../../frontend/src/app/artists/[id]/page.tsx'),'utf8');const query=source.match(/gql`([^`]+)`/)[1];assert.deepEqual(validate(buildASTSchema(require('../schemas')),parse(query)),[]);});
+test('profile navigation links use the same public-owner eligibility boundary',async()=>{
+ const f=fixture();const {buildASTSchema}=require('graphql');const schema=buildASTSchema(require('../schemas'));assert.ok(schema.getType('CreativeProfile').getFields().publicUniverseHref);
+ const source=require('node:fs').readFileSync(require.resolve('../resolvers'),'utf8');
+ const expression=source.match(/publicUniverseHref: (profile => profile\.isPublic[^\n]+?) },/)[1];
+ const field=require('node:vm').runInNewContext(`(${expression})`,{publicCreatorUniverse:f.api()});
+ assert.equal(await field(f.rows.CreativeProfile[0]),`/artists/${A}`);
+ assert.equal(await field({...f.rows.CreativeProfile[0],isPublic:false}),null);
+ f.rows.User[0].creatorStatus='suspended';assert.equal(await field(f.rows.CreativeProfile[0]),null);
+});

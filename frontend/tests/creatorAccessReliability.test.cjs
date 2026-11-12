@@ -12,6 +12,7 @@ function load(file){
   if(n==='@/lib/creatorNavigation')return load('lib/creatorNavigation.ts');
   if(n==='@/lib/releaseSharing')return {publicWorldHref:p=>`/releases/${p.slug}`};
   if(n==='./CommercialAccess')return {useCommercialAccess:()=>access};
+  if(n==='@/components/creator/PublicUniverseLinks')return load('components/creator/PublicUniverseLinks.tsx');
   if(n.startsWith('@/components/'))return ()=>null;
   return require(n);
  },m,m.exports);return m.exports;
@@ -48,4 +49,10 @@ test('rail protects destinations in loading, denied and failure states; failure 
   if(status==='signed-out')assert.match(output,/Sign in again/);
  }
  access={status:'authorized',allowed:true,attention:0,retry(){}};const output=html(Rail);for(const route of ['media','marketplace','engagements'])assert.ok(output.includes(`/creator/${route}`));
+});
+
+test('Creator Home exposes only server-approved public identity link',()=>{
+ const href='/artists/'+'a'.repeat(24);
+ query={loading:false,data:{myReleaseWorlds:[],myCreativeProfiles:[{id:'profile',artistName:'Artist',publicUniverseHref:href}]}};assert.ok(html(Page).includes(href));
+ query.data.myCreativeProfiles[0].publicUniverseHref=null;assert.doesNotMatch(html(Page),/View Public Universe/);
 });

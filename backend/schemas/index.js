@@ -176,6 +176,7 @@ const typeDefs = gql`
   # ========================================
 
   type CreativeProfile {
+    publicUniverseHref: String
     id: ID!
     ownerId: String!
     artistName: String!

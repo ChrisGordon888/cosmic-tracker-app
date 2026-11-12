@@ -1,4 +1,5 @@
 "use client";
+import PublicUniverseLinks from "@/components/creator/PublicUniverseLinks";
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -248,7 +249,7 @@ export default function CreatorOnboardingProfilePage() {
                         </div>
                     </Field>
 
-                    {profile?.isPublic && profile.ownerId && <Link href={`/artists/${profile.ownerId}`} className="text-sm underline">View your public artist universe →</Link>}
+                    <PublicUniverseLinks href={profile?.publicUniverseHref} copy />
                     <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-black/15 p-4">
                         <input
                             type="checkbox"
