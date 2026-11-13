@@ -1,25 +1,30 @@
 'use client';
-import {useState,type CSSProperties} from 'react';
-import {chamberPositions,chamberConnection} from '@/lib/orbitStageGeometry';
+import {useEffect,useMemo,useState,type CSSProperties} from 'react';
+import dynamic from 'next/dynamic';
+import {publicArtistScene,artistRealm} from '@/lib/publicArtistScene';
 import {playerRealm} from '@/lib/playerRealm';
-import {artistArtwork,artistSongState,stageSongs,type ArtistUniverse,type ArtistSong} from '@/lib/publicCreatorUniverse';
+import {artistArtwork,artistSongState,type ArtistUniverse,type ArtistSong} from '@/lib/publicCreatorUniverse';
+const UniverseScene=dynamic(()=>import('@/components/intelligence/UniverseScene'),{ssr:false});
 
-/** Visual projection only; catalog, selection and audio stay with ArtistAtlas/player. */
+/** Real Intelligence renderer; public-only metadata, no private analysis or audio ownership. */
 export default function ArtistStage({artist,songs,selected,playingId,isPlaying,onSelect}:{artist:ArtistUniverse;songs:ArtistSong[];selected?:ArtistSong;playingId?:string;isPlaying:boolean;onSelect:(id:string)=>void}){
- const [paused,setPaused]=useState(false);
- const visible=stageSongs(songs,selected?.id,playingId),positions=chamberPositions(visible.length,.5);
- const active=songs.some(t=>`release-${t.id}`===playingId)&&isPlaying;
- const accent=playerRealm(selected?.realmId).realmColor;
- const art=artistArtwork(artist,selected)||artist.heroUrl;
- return <div className="artist-stage" data-motion={paused?'paused':'on'} data-playing={active} style={{'--artist-accent':accent} as CSSProperties}>
-  {art&&<img className="artist-stage-atmosphere" src={art} alt="" loading="lazy"/>}
-  <div className="artist-stage-light" aria-hidden="true"/><div className="artist-stage-floor" aria-hidden="true"/>
-  <div className="artist-stage-toolbar"><span>Published music · Artist stage</span><button type="button" onClick={()=>setPaused(!paused)} aria-pressed={paused}>{paused?'Resume motion':'Pause motion'}</button></div>
-  <div className="artist-stage-space">
-   <svg className="artist-stage-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="50" cy="46" rx="37" ry="31"/><ellipse cx="50" cy="46" rx="32" ry="26"/>{visible.map((song,index)=><path key={song.id} d={chamberConnection(positions[index].x,positions[index].y)} data-active={`release-${song.id}`===playingId&&isPlaying}/>)}</svg>
-   <div className="artist-stage-core"><div className="artist-core-sphere">{artist.avatarUrl?<img src={artist.avatarUrl} alt=""/>:<span aria-hidden="true">✦</span>}</div><span className="artist-eyebrow">Artist universe</span><strong>{artist.name}</strong></div>
-   <div className="artist-stage-targets">{visible.map((song,index)=>{const position=positions[index],artwork=artistArtwork(artist,song),state=artistSongState(song,playingId,isPlaying);return <button type="button" className="artist-stage-song" key={song.id} aria-pressed={selected?.id===song.id} aria-label={`${song.title} · ${state}`} data-current={`release-${song.id}`===playingId} data-playing={state==='Playing'} onClick={()=>onSelect(song.id)} style={{'--song-x':`${position.x}%`,'--song-y':`${position.y}%`,'--song-depth':position.scale,'--song-color':playerRealm(song.realmId).realmColor} as CSSProperties}><span className="artist-song-art">{artwork?<img src={artwork} alt="" loading="lazy"/>:<span aria-hidden="true">♪</span>}</span><strong>{song.title}</strong><small>{state==='Ready to listen'?(selected?.id===song.id?'Selected':'Select song'):state}</small></button>;})}</div>
-  </div>
-  <p className="artist-stage-caption">{active?'The stage follows playback.':'A quiet space for the published work.'} Connections represent this artist’s catalog—not inferred song relationships.</p>
+ const [paused,setPaused]=useState(false),[reduced,setReduced]=useState(true),[mobile,setMobile]=useState(true),[failed,setFailed]=useState(false),[overview,setOverview]=useState(0),[page,setPage]=useState(0),[realm,setRealm]=useState<number|null|undefined>(undefined);
+ useEffect(()=>{const motion=matchMedia('(prefers-reduced-motion: reduce)'),narrow=matchMedia('(max-width: 600px)');const sync=()=>{setReduced(motion.matches);setMobile(narrow.matches);};sync();motion.addEventListener('change',sync);narrow.addEventListener('change',sync);return()=>{motion.removeEventListener('change',sync);narrow.removeEventListener('change',sync);};},[]);
+ const scope=realm===undefined?songs:songs.filter(song=>artistRealm(song.realmId)===realm);
+ useEffect(()=>{if(realm!==undefined&&selected&&artistRealm(selected.realmId)===realm){const index=songs.filter(song=>artistRealm(song.realmId)===realm).findIndex(song=>song.id===selected.id);if(index>=0)setPage(Math.floor(index/12));}},[selected,realm,songs]);
+ const pages=Math.max(1,Math.ceil(scope.length/12)),safePage=Math.min(page,pages-1);
+ const universe=useMemo(()=>publicArtistScene(artist,songs,selected?.id??'',realm,safePage),[artist,songs,selected?.id,realm,safePage]);
+ const states=Object.fromEntries(songs.map(song=>[song.id,artistSongState(song,playingId,isPlaying)]));
+ const fallback=mobile||failed;
+ const focusRealm=(id:number|null|undefined)=>{setRealm(id);setPage(0);};
+ return <div className="artist-spatial-stage" data-motion={paused||reduced?'paused':'on'}>
+  <div className="artist-spatial-toolbar"><span>{artist.name} · Living catalog</span><div><button type="button" onClick={()=>setPaused(!paused)} aria-pressed={paused} disabled={reduced}>{reduced?'Reduced motion':paused?'Resume motion':'Pause motion'}</button><button type="button" onClick={()=>{focusRealm(undefined);setOverview(value=>value+1);}}>All Realms / Recenter</button></div></div>
+  <nav className="artist-realm-navigation" aria-label="Explore artist Realms">{universe.regions.map(region=><button key={String(region.id)} type="button" aria-pressed={realm===region.id} onClick={()=>focusRealm(region.id)} style={{'--song-color':region.color} as CSSProperties}>{region.name} <small>{region.count}</small></button>)}</nav>
+  <p className="artist-spatial-help">Tap a song to listen. {fallback?'Choose a Realm to explore its songs.':'Drag to explore · Scroll to zoom · Select a Realm sphere to focus.'} Lines mean shared published World membership.</p>
+  {fallback?<><div className="artist-mobile-identity">{artist.avatarUrl&&<img src={artist.avatarUrl} alt=""/>}<strong>{artist.name}</strong></div><div className="artist-spatial-fallback">{scope.slice(safePage*12,safePage*12+12).map(song=>{const artwork=artistArtwork(artist,song),color=playerRealm(song.realmId),state=artistSongState(song,playingId,isPlaying);return <button type="button" className="artist-stage-song" key={song.id} disabled={!song.audioUrl} onClick={()=>onSelect(song.id)} aria-pressed={selected?.id===song.id} aria-label={`${song.title} · ${state}`} data-playback={state} style={{'--song-color':color.realmColor} as CSSProperties}>{artwork?<img src={artwork} alt="" loading="lazy"/>:<span aria-hidden="true">♪</span>}<strong>{song.title}</strong><small>{color.realmName||'Unassigned'}</small>{state!=='Ready to listen'&&<small>{state}</small>}</button>;})}</div></>:<div className="artist-spatial-canvas"><UniverseScene universe={universe} selectedId={selected?.id??''} onSelect={onSelect} onFailure={()=>setFailed(true)} reduced={paused||reduced} overview={overview} presentation={{artistName:artist.name,artistArtwork:artist.avatarUrl,connectionLabel:'Same World',songStates:states,unavailableIds:songs.filter(song=>!song.audioUrl).map(song=>song.id)}} onRealm={focusRealm}/></div>}
+  {!scope.length&&<p className="artist-empty">No published songs in this Realm yet.</p>}
+  {(fallback||realm!==undefined)&&pages>1&&<nav className="artist-spatial-pages" aria-label="Spatial catalog pages"><button disabled={safePage===0} onClick={()=>setPage(safePage-1)}>Previous songs</button><span>{safePage+1} / {pages}</span><button disabled={safePage===pages-1} onClick={()=>setPage(safePage+1)}>More songs</button></nav>}
+  <p className="artist-stage-caption" aria-live="polite">{selected?`${selected.title} · ${artistSongState(selected,playingId,isPlaying)}`:'Choose a song'}{failed?' · Lightweight view (3D unavailable)':''}</p>
+  {!fallback&&realm===undefined&&<p className="artist-spatial-help">Up to five songs around each Realm. Focus a Realm for more; List / Search includes the complete catalog. Motion is ambient, not measured audio.</p>}
  </div>;
 }

@@ -33,3 +33,13 @@ test('profile navigation links use the same public-owner eligibility boundary',a
  assert.equal(await field({...f.rows.CreativeProfile[0],isPublic:false}),null);
  f.rows.User[0].creatorStatus='suspended';assert.equal(await field(f.rows.CreativeProfile[0]),null);
 });
+
+test('fresh public reads reflect publication and revocation without duplicate records or writes',async()=>{
+ const f=fixture(),api=f.api();const song=f.rows.ReleaseTrack[0];
+ song.visibility='private';assert.equal((await api.get(A)).tracks.some(t=>t.id===song._id),false);
+ song.visibility='listed';assert.equal((await api.get(A)).tracks.filter(t=>t.id===song._id).length,1);
+ f.rows.ReleaseWorld[0].status='scheduled';assert.equal((await api.get(A)).tracks.some(t=>t.id===song._id),false);
+ f.rows.ReleaseWorld[0].status='released';assert.equal((await api.get(A)).tracks.some(t=>t.id===song._id),true);
+ song.visibility='private';assert.equal((await api.get(A)).tracks.some(t=>t.id===song._id),false);
+ assert.equal(f.rows.ReleaseWorld[0].status,'released');assert.equal(f.rows.ReleaseTrack.length,9);
+});

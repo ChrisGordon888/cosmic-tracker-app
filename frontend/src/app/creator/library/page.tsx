@@ -358,6 +358,7 @@ export default function CreatorLibraryPage() {
   const { status } = useSession();
   const { user: creatorIdentity } = usePlatformAccess();
   const { playOrToggleTrack, currentTrack, isPlaying } = useMusicPlayer();
+  const [presenceTrackId,setPresenceTrackId]=useState<string|null>(null);
   const [smartQueue, setSmartQueue] = useState<CatalogTrack[]>([]);
   const [smartIndex, setSmartIndex] = useState(0);
   const [intakeApproval, setIntakeApproval] = useState<IntakeApproval | null>(null);
@@ -409,7 +410,7 @@ export default function CreatorLibraryPage() {
     arrivalHandled.current = true;
     const requestedId = new URLSearchParams(window.location.search).get('track');
     const requested = tracks.find(track => track.id === requestedId);
-    if (requested) setSearch(requested.title);
+    if (requested) {setSearch(requested.title);if(new URLSearchParams(window.location.search).get('presence')==='1')setPresenceTrackId(requested.id);}
   }, [data?.myCatalogTracks, tracks, loading]);
 
 
@@ -882,7 +883,7 @@ export default function CreatorLibraryPage() {
             <button type="button" disabled={!filteredTracks.length} onClick={()=>{setCleanupQueue(filteredTracks.map(t=>({...t})));setCleanupIndex(0);}}>Clean up Library</button>
             <button type="button" disabled={!filteredTracks.some(t=>matchesCleanup(t,"realm"))} onClick={()=>{setSmartQueue(filteredTracks.filter(t=>matchesCleanup(t,"realm")).map(t=>({...t})));setSmartIndex(0);}}>Smart Sort · optional review ({filteredTracks.filter(t=>matchesCleanup(t,"realm")).length})</button>
           </div>
-        <PublicCurationReview tracks={tracks} worlds={releases} onSaved={refetch}/>
+        <PublicCurationReview onClearFocus={()=>setPresenceTrackId(null)} focusTrackId={presenceTrackId} tracks={tracks} worlds={releases} onSaved={refetch}/>
         <CatalogIntelligencePanel tracks={tracks} ownerId={creatorIdentity?.id??''} onInspect={id=>{
           setView('tracks');setVaultFilter('current');setSearch('');setReleaseFilter('all');setRealmFilter('all');setStatusFilter('all');setPublishingFilter('all');setCleanupFilter('all');
           requestAnimationFrame(()=>{const target=document.getElementById(`catalog-track-${id}`);target?.scrollIntoView({block:'center'});target?.focus({preventScroll:true});});
@@ -1185,7 +1186,7 @@ export default function CreatorLibraryPage() {
                     </span>
                     <p>{track.nexusSortOrder === 999 ? "Auto sort" : `Sort ${track.nexusSortOrder}`}</p>
                   </div>
-                  <div className="creator-library-row-actions">
+                  <div className="creator-library-row-actions"><button type="button" onClick={()=>{setPresenceTrackId(track.id);requestAnimationFrame(()=>document.getElementById('public-presence')?.scrollIntoView({block:'start'}));}}>Manage Public Presence</button>
                     <Link href={`/creator/intelligence?song=${encodeURIComponent(track.id)}`}>Explore connections →</Link>
                     <button type="button" onClick={()=>{setSmartQueue([{...track}]);setSmartIndex(0);}}>Suggest placement</button>
                     <CatalogCleanupActions treatment={track.catalogTreatment} status={track.status} onSave={async input=>{
