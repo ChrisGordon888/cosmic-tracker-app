@@ -71,3 +71,13 @@ test('World cards play only eligible audio in public sequence without nested nav
  assert.match(html,/<article/);assert.match(html,/aria-label="Play First World"/);assert.doesNotMatch(html,/<a\s[^>]*>.*<button/);
  directRender=true;try{const tree=Card({artist:fixture,world:artist.worlds[0]});const body=tree.props.children[1];const actions=body.props.children[3];played=null;actions.props.children[0].props.onClick();assert.equal(played[0].id,'release-early');assert.equal(played[1].length,2);}finally{directRender=false;}
 });
+
+test('explicit catalog selection requests focus while shared playback updates only selection',()=>{
+ const atlas=fs.readFileSync('src/components/artists/ArtistAtlas.tsx','utf8');
+ const effect=atlas.slice(atlas.indexOf('useEffect('),atlas.indexOf('function selectAndPlay'));
+ assert.doesNotMatch(effect,/setFocusRequest/);
+ assert.match(atlas,/setFocusRequest\(previous/);
+ const stage=fs.readFileSync('src/components/artists/ArtistStage.tsx','utf8');
+ assert.match(stage,/members.findIndex\(item=>item.id===song.id\)\/12/);
+ assert.match(stage,/\[focusRequest,songs\]/);
+});

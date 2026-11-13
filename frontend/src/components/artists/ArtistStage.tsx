@@ -7,11 +7,17 @@ import {artistArtwork,artistSongState,type ArtistUniverse,type ArtistSong} from 
 const UniverseScene=dynamic(()=>import('@/components/intelligence/UniverseScene'),{ssr:false});
 
 /** Real Intelligence renderer; public-only metadata, no private analysis or audio ownership. */
-export default function ArtistStage({artist,songs,selected,playingId,isPlaying,onSelect}:{artist:ArtistUniverse;songs:ArtistSong[];selected?:ArtistSong;playingId?:string;isPlaying:boolean;onSelect:(id:string)=>void}){
+export default function ArtistStage({artist,songs,selected,playingId,isPlaying,onSelect,focusRequest}:{focusRequest?:{id:string;sequence:number}|null;artist:ArtistUniverse;songs:ArtistSong[];selected?:ArtistSong;playingId?:string;isPlaying:boolean;onSelect:(id:string)=>void}){
  const [paused,setPaused]=useState(false),[reduced,setReduced]=useState(true),[mobile,setMobile]=useState(true),[failed,setFailed]=useState(false),[overview,setOverview]=useState(0),[page,setPage]=useState(0),[realm,setRealm]=useState<number|null|undefined>(undefined);
  useEffect(()=>{const motion=matchMedia('(prefers-reduced-motion: reduce)'),narrow=matchMedia('(max-width: 600px)');const sync=()=>{setReduced(motion.matches);setMobile(narrow.matches);};sync();motion.addEventListener('change',sync);narrow.addEventListener('change',sync);return()=>{motion.removeEventListener('change',sync);narrow.removeEventListener('change',sync);};},[]);
  const scope=realm===undefined?songs:songs.filter(song=>artistRealm(song.realmId)===realm);
- useEffect(()=>{if(realm!==undefined&&selected&&artistRealm(selected.realmId)===realm){const index=songs.filter(song=>artistRealm(song.realmId)===realm).findIndex(song=>song.id===selected.id);if(index>=0)setPage(Math.floor(index/12));}},[selected,realm,songs]);
+ useEffect(()=>{
+  if(!focusRequest)return;
+  const song=songs.find(item=>item.id===focusRequest.id);if(!song)return;
+  const destination=artistRealm(song.realmId),members=songs.filter(item=>artistRealm(item.realmId)===destination);
+  setRealm(destination);setPage(Math.floor(members.findIndex(item=>item.id===song.id)/12));setOverview(value=>value+1);
+ },[focusRequest,songs]);
+
  const pages=Math.max(1,Math.ceil(scope.length/12)),safePage=Math.min(page,pages-1);
  const universe=useMemo(()=>publicArtistScene(artist,songs,selected?.id??'',realm,safePage),[artist,songs,selected?.id,realm,safePage]);
  const states=Object.fromEntries(songs.map(song=>[song.id,artistSongState(song,playingId,isPlaying)]));

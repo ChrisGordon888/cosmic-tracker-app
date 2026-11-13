@@ -13,3 +13,7 @@ The focused panel explains track/World checks from authorized Library data, show
 Glory n Power / Bank: exact live-data cause remains unverified. No database was queried or changed. Check Glory & Command visibility AND lifecycle status, track opening dates, catalog treatment, playback and access tier, then public artist profile/account. Public/Listed alone and a Nexus flag are insufficient. No eligibility rules were loosened to populate Skybound City.
 
 Verification: backend public-projection fixtures cover ownership, protected/private/future/draft-parent exclusion, Realm zero, fresh eligibility and revocation. Frontend focused curation tests cover public/Listed checks, restricted audio, draft World, future opening date, private visibility and explicit mutation confirmation.
+
+## B — Explicit listening navigation
+
+User song selection carries a focus request separate from current player state. The stage reveals the correct Realm and 12-song page, and explicitly reframes even when already in that Realm. Automatic queue changes only update selected playback identity, not the focus request. List mode retains the request for return to Atlas; mobile remains non-WebGL.
