@@ -315,7 +315,7 @@ function getPublishingState(track: ReleaseTrack, release?: ReleaseWorld | null) 
 
 function getPublishingLabel(state: string) {
   const labels: Record<string, string> = {
-    published: "Published",
+    published: "Nexus flag set",
     ready: "Review readiness",
     "needs-realm": "Needs realm",
     "needs-audio": "Needs audio",

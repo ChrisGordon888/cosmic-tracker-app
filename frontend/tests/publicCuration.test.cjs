@@ -2,7 +2,13 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 test('Rapid curation requires explicit confirmed choice; cancellation sends nothing',async()=>{
  let confirmed=false;const calls=[],messages=[];const m={exports:{}};
  const code=ts.transpileModule(fs.readFileSync('src/components/creator/PublicCurationReview.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- vm.runInNewContext(`(function(require,module,exports){${code}})`,{window:{confirm:()=>confirmed}})(name=>name==='react'?{useState:v=>[v,n=>messages.push(n)]}:name==='@apollo/client'?{gql:()=>'',useMutation:()=>[async args=>calls.push(args),{loading:false}]}:name==='./ProjectCanonControl'?{default:()=>null}:require(name),m,m.exports);
+ vm.runInNewContext(`(function(require,module,exports){${code}})`,{URL,window:{confirm:()=>confirmed}})(name=>name==='react'?{useEffect:()=>{},useState:v=>[v,n=>messages.push(n)]}:name==='@apollo/client'?{gql:()=>'',useMutation:()=>[async args=>calls.push(args),{loading:false}]}:name==='./ProjectCanonControl'?{default:()=>null}:require(name),m,m.exports);
+ const eligible={id:'ok',title:'Fixture',status:'demo',visibility:'listed',playbackStatus:'playable',audioUrl:'https://example.invalid/song',realmId:55};
+ assert.equal(m.exports.presenceIssues(eligible).length,0);
+ assert.match(m.exports.presenceIssues({...eligible,releaseWorldId:'w'},{id:'w',visibility:'public',status:'draft'}).join(' '),/World/);
+ assert.match(m.exports.presenceIssues({...eligible,accessTier:'members'}).join(' '),/restricted/);
+ assert.match(m.exports.presenceIssues({...eligible,unlockDate:'2099-01-01'}).join(' '),/future/);
+ assert.match(m.exports.presenceIssues({...eligible,visibility:'private'}).join(' '),/visibility/);
  const tree=m.exports.default({tracks:[{id:'t',title:'Fixture',updatedAt:'2026-10-07',status:'demo',visibility:'private'},{id:'other',title:'Other',status:'released',visibility:'public'}],focusTrackId:'t',worlds:[],onSaved:async()=>{}});
  const walk=node=>Array.isArray(node)?node.flatMap(walk):node&&typeof node==='object'?[node,...walk(node.props?.children)]:[];
  assert.equal(walk(tree).filter(n=>n.type==='strong').length,1);assert.equal(tree.props.open,true);
