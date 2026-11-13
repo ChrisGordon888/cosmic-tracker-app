@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import {createArtistHierarchy,type ArtistAnchorLink} from '@/lib/artistHierarchy';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { livingUniverse } from '@/lib/livingUniverse';
@@ -36,6 +37,7 @@ export default function UniverseScene(props: Props) {
         const nodes = new Map<string, Node>();
         // Optional public artist composition. Private Intelligence never creates these anchors.
         const anchors = new THREE.Group(); scene.add(anchors);
+        const hierarchy = current.current.presentation ? createArtistHierarchy(anchors) : null;
         const realmSpheres = new Map<string, THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>>();
         let publicCoreTexture: THREE.Texture | null = null;
         let artistHalo: THREE.Mesh | null = null;
@@ -101,6 +103,15 @@ export default function UniverseScene(props: Props) {
                         n.texture.dispose(); n.texture = monogram(source.title); n.face.map = n.texture; n.face.needsUpdate = true;
                     }
                 }
+            }
+            if(hierarchy && artistCore){
+                const structural:ArtistAnchorLink[]=[];
+                for(const region of next.regions){
+                    const sphere=realmSpheres.get(String(region.id));if(!sphere)continue;
+                    if(region.id!==null)structural.push({id:`realm:${region.id}`,kind:'realm',realmId:region.id,from:artistCore.position,to:sphere.position,color:region.color});
+                }
+                for(const [id,node] of nodes){const realmId=node.source.realmId??null,sphere=realmSpheres.get(String(realmId));if(sphere)structural.push({id:`song:${id}`,kind:'song',realmId,songId:id,from:sphere.position,to:node.group.position,color:node.source.color});}
+                hierarchy.reconcile(structural);
             }
             const signature = JSON.stringify(next.edges.map(e => [e.a, e.b, e.kind, e.strong]));
             if (signature !== pathKey) {
@@ -179,22 +190,28 @@ export default function UniverseScene(props: Props) {
                 const active = (focused || Boolean(current.current.presentation)) && id === selectedId, near = related.has(id), wide = universe.scale === 'universe';
                 n.target.copy(n.base); if (active) n.target.add(focusOffset);
                 n.group.position.lerp(n.target, reduced ? 1 : .12); n.group.lookAt(camera.position);
-                n.group.scale.lerp(new THREE.Vector3().setScalar(active ? 1.7 : 1), reduced ? 1 : .12);
+                n.group.scale.lerp(new THREE.Vector3().setScalar(active ? (current.current.presentation ? 1.25 : 1.7) : 1), reduced ? 1 : .12);
                 n.halo.opacity = active ? 1 : wide || near ? .65 : .12; n.face.emissiveIntensity = active ? .35 : wide || near ? .13 : .015;
                 const state = current.current.presentation?.songStates[id];
                 if (state) { n.label.textContent = n.source.title; n.label.disabled = current.current.presentation?.unavailableIds?.includes(id) ?? false; n.label.setAttribute('aria-label', `${n.source.title} · ${state}`); n.label.dataset.playback = state; n.face.emissiveIntensity=state==='Playing'?(reduced?.3:.3+Math.sin(time*.0018)*.06):state==='Paused'?.16:.08; }
                 n.label.style.opacity = wide || near ? '1' : '.25'; n.label.dataset.selected = String(active); n.label.setAttribute('aria-pressed', String(active));
             });
+            if(hierarchy){
+                const playingId=universe.nodes.find(node=>current.current.presentation?.songStates[node.id]==='Playing')?.id;
+                const realmFocus=universe.scale==='realm'?(universe.realmId??null):undefined;
+                hierarchy.update(realmFocus,playingId);
+                for(const [id,sphere] of realmSpheres){const highlighted=realmFocus===undefined||id===String(realmFocus);sphere.material.emissiveIntensity=highlighted?.18:.025; sphere.material.color.set(universe.regions.find(region=>String(region.id)===id)?.color??'#889099').multiplyScalar(highlighted?1:.45);}
+            }
             let sparks = 0;
             paths.forEach(p => {
                 const a = nodes.get(p.edge.a)!.group.position, b = nodes.get(p.edge.b)!.group.position;
                 if (p.lastA.distanceToSquared(a) > .0001 || p.lastB.distanceToSquared(b) > .0001) {
                     p.curve.v0.copy(a); p.curve.v2.copy(b); p.curve.v1.copy(a).lerp(b, .5); p.curve.v1.y += Math.min(3, a.distanceTo(b) * .2) + .5; p.curve.updateArcLengths();
-                    p.mesh.geometry.dispose(); p.mesh.geometry = new THREE.TubeGeometry(p.curve, 32, p.edge.kind === 'authored' ? .085 : p.edge.strong ? .065 : .03, 5, false);
+                    p.mesh.geometry.dispose(); p.mesh.geometry = new THREE.TubeGeometry(p.curve, 32, current.current.presentation ? .018 : p.edge.kind === 'authored' ? .085 : p.edge.strong ? .065 : .03, 5, false);
                     p.hit.geometry.dispose(); p.hit.geometry = new THREE.BufferGeometry().setFromPoints(p.curve.getPoints(32)); p.lastA.copy(a); p.lastB.copy(b);
                 }
                 const active = focused ? p.edge.a === selectedId || p.edge.b === selectedId : universe.scale === 'realm' ? related.has(p.edge.a) || related.has(p.edge.b) : true;
-                p.mesh.material.opacity = !active ? .06 : p.edge.kind === 'authored' ? .95 : p.edge.strong ? .8 : .38;
+                p.mesh.material.opacity = current.current.presentation ? (active ? .26 : .04) : !active ? .06 : p.edge.kind === 'authored' ? .95 : p.edge.strong ? .8 : .38;
                 p.spark.visible = active && sparks++ < 2 && !reduced && time - activated < 5000 && (!current.current.presentation || current.current.presentation.songStates[selectedId]==='Playing');
                 if (p.spark.visible) p.spark.position.copy(p.curve.getPoint(((time - activated) * .00015) % 1));
             });
