@@ -5,7 +5,7 @@ const {artistQueue,atlasSongs}=load('lib/publicCreatorUniverse.ts'),Atlas=load('
 const artist={id:'creator',name:'Fictional artist',worlds:[{id:'world',title:'First World',href:'/releases/first?world=world'}],tracks:[{id:'song',title:'A song',worldId:'world',realmId:0,audioUrl:'https://example.invalid/audio.mp3'},{id:'locked',title:'Member song',worldId:null,realmId:null,audioUrl:null}]};
 test('adapter reuses shared release identity, actual Realm and only allowed audio',()=>{const queue=artistQueue(artist);assert.equal(queue.length,1);assert.equal(queue[0].id,'release-song');assert.equal(queue[0].realmId,0);assert.equal(queue[0].releaseWorldId,'world');assert.equal(queue[0].artist,artist.name);});
 test('world and search filters preserve selection',()=>{assert.equal(atlasSongs(artist,'world','song')[0].id,'song');assert.equal(atlasSongs(artist,null,'Member')[0].id,'locked');assert.equal(atlasSongs(artist,'missing','').length,0);});
-test('Atlas supplies song/World links, complete alternative and bounded scene',()=>{const many={...artist,tracks:Array.from({length:100},(_,i)=>({...artist.tracks[0],id:`song-${i}`,title:`Song ${i}`}))};const html=renderToStaticMarkup(React.createElement(Atlas,{artist:many}));assert.equal((html.match(/class="artist-stage-song"/g)||[]).length,12);assert.match(html,/Song 99/);assert.match(html,/href="\/listen\/song-0"/);assert.match(html,/href="\/releases\/first\?world=world"/);assert.match(html,/Complete published catalog/);assert.doesNotMatch(html,/>Listen</);assert.doesNotMatch(html,/<audio/);});
+test('Atlas supplies song/World links, complete alternative and bounded scene',()=>{const many={...artist,tracks:Array.from({length:100},(_,i)=>({...artist.tracks[0],id:`song-${i}`,title:`Song ${i}`}))};const html=renderToStaticMarkup(React.createElement(Atlas,{artist:many}));assert.equal((html.match(/class="artist-stage-song"/g)||[]).length,12);assert.match(html,/Song 99/);assert.match(html,/>Play<\/button>/);assert.match(html,/href="\/releases\/first\?world=world"/);assert.match(html,/Complete published catalog/);assert.doesNotMatch(html,/>Listen</);assert.doesNotMatch(html,/<audio/);});
 test('empty catalog has no fabricated nodes',()=>{const html=renderToStaticMarkup(React.createElement(Atlas,{artist:{...artist,tracks:[],worlds:[]}}));assert.match(html,/not shared playable music/);assert.doesNotMatch(html,/class="artist-stage-song"/);});
 
 test('selected versus playing versus paused and unavailable remain distinct',()=>{
@@ -53,4 +53,21 @@ test('six Realms, complete counts and bounded pages support catalog growth witho
  const first=publicArtistScene(artist,songs,'0',0,0),next=publicArtistScene(artist,songs,'12',0,1);assert.equal(first.nodes.length,12);assert.equal(next.nodes.length,12);assert.equal(next.nodes[0].id,'12');assert.equal(next.scopeCount,100);
  const empty=publicArtistScene(artist,songs,'0',202);assert.equal(empty.nodes.length,0);assert.equal(empty.edges.length,0);assert.equal(empty.regions.find(r=>r.id===202).count,0);
  const unknown=publicArtistScene(artist,[{...songs[0],realmId:999}],'0');assert.equal(unknown.nodes[0].realmId,null);
+});
+
+test('selected playback labels follow shared state and reject unavailable audio',()=>{
+ const {artistPlaybackLabel}=load('lib/publicCreatorUniverse.ts');
+ assert.equal(artistPlaybackLabel(artist.tracks[0],'other',true),'Play');
+ assert.equal(artistPlaybackLabel(artist.tracks[0],'release-song',true),'Pause');
+ assert.equal(artistPlaybackLabel(artist.tracks[0],'release-song',false),'Resume');
+ assert.equal(artistPlaybackLabel(artist.tracks[1],'release-locked',true),'Playback unavailable');
+});
+test('World cards play only eligible audio in public sequence without nested navigation',()=>{
+ const {artistWorldQueue}=load('lib/publicCreatorUniverse.ts');
+ const fixture={...artist,tracks:[{...artist.tracks[0],id:'late',trackNumber:3,isFocusTrack:true},{...artist.tracks[0],id:'early',trackNumber:1},{...artist.tracks[0],id:'private',trackNumber:0,audioUrl:null},{...artist.tracks[0],id:'other',worldId:'other',trackNumber:0}]};
+ assert.deepEqual(Array.from(artistWorldQueue(fixture,'world'),t=>t.id),['release-early','release-late']);
+ const Card=load('components/artists/ArtistWorldCard.tsx').default;
+ const html=renderToStaticMarkup(React.createElement(Card,{artist:fixture,world:artist.worlds[0]}));
+ assert.match(html,/<article/);assert.match(html,/aria-label="Play First World"/);assert.doesNotMatch(html,/<a\s[^>]*>.*<button/);
+ directRender=true;try{const tree=Card({artist:fixture,world:artist.worlds[0]});const body=tree.props.children[1];const actions=body.props.children[3];played=null;actions.props.children[0].props.onClick();assert.equal(played[0].id,'release-early');assert.equal(played[1].length,2);}finally{directRender=false;}
 });

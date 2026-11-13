@@ -55,6 +55,7 @@ export default function UniverseScene(props: Props) {
         type Path = { edge: Universe['edges'][number]; curve: THREE.QuadraticBezierCurve3; mesh: THREE.Mesh<THREE.TubeGeometry, THREE.MeshBasicMaterial>; hit: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>; spark: THREE.Mesh; label: HTMLButtonElement; lastA: THREE.Vector3; lastB: THREE.Vector3 };
         let paths: Path[] = [], model: Universe | null = null, pathKey = '', lastFocus = '', lastScale = '', lastContext = '', lastQuiet = false, activated = 0;
         let lastOverview = current.current.overview, lastPresentation = current.current.presentation;
+        let ambientTime = 0, previousTime = 0;
         let transition = false; const destination = camera.position.clone(), target = controls.target.clone();
         const cameras = new Map<string, { position: THREE.Vector3; target: THREE.Vector3 }>();
         const focusOffset = new THREE.Vector3();
@@ -138,7 +139,7 @@ export default function UniverseScene(props: Props) {
             members.forEach(n => bounds.expandByPoint(n.base));
             if (current.current.presentation && view.scale === 'universe') { bounds.expandByPoint(new THREE.Vector3()); view.regions.forEach(region=>bounds.expandByPoint(new THREE.Vector3(...region.position))); }
             const region = view.regions.find(r => r.id === (view.realmId ?? null));
-            const center = members.length ? bounds.getCenter(new THREE.Vector3()) : view.scale === 'realm' && region ? new THREE.Vector3(...region.position) : new THREE.Vector3();
+            const center = current.current.presentation && view.scale === 'realm' && region ? new THREE.Vector3(...region.position) : members.length ? bounds.getCenter(new THREE.Vector3()) : view.scale === 'realm' && region ? new THREE.Vector3(...region.position) : new THREE.Vector3();
             const size = members.length ? bounds.getSize(new THREE.Vector3()) : new THREE.Vector3(12, 8, 8);
             const distance = Math.min(100, Math.max(20, Math.max(size.y + 7, (size.x + 7) / Math.max(.5, camera.aspect)) / .7 + size.z / 2));
             return { position: center.clone().add(new THREE.Vector3(0, 3, distance)), target: center };
@@ -152,7 +153,7 @@ export default function UniverseScene(props: Props) {
         const pointerDown = (e: PointerEvent) => { down = [e.clientX, e.clientY]; };
         const pointerUp = (e: PointerEvent) => {
             if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-            const rect = renderer.domElement.getBoundingClientRect(); pointer.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1); ray.setFromCamera(pointer, camera);
+            const rect = renderer.domElement.getBoundingClientRect(); pointer.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1); camera.updateMatrixWorld(); scene.updateMatrixWorld(true); ray.setFromCamera(pointer, camera);
             const record = ray.intersectObjects([...nodes.values()].map(n => n.group), true).find(h => h.object.userData.trackId);
             if (record) { if (!current.current.presentation?.unavailableIds?.includes(record.object.userData.trackId)) current.current.onSelect(record.object.userData.trackId); return; }
             const realmHit=ray.intersectObjects([...realmSpheres.values()])[0];if(realmHit){current.current.onRealm?.(realmHit.object.userData.realmId);return;}
@@ -169,7 +170,8 @@ export default function UniverseScene(props: Props) {
             const focused = universe.scale === 'song', focusKey = focused ? selectedId : '';
             if (reframe || focusKey !== lastFocus || universe.scale !== lastScale || universe.contextKey !== lastContext) {
                 if (lastScale && lastScale !== 'song') cameras.set(lastContext, { position: camera.position.clone(), target: controls.target.clone() });
-                const saved = reframe ? frameView() : cameras.get(universe.contextKey) ?? frameView();
+                // Public Realm navigation always targets its stable identity, never an interrupted cached transition.
+                const saved = reframe || current.current.presentation ? frameView() : cameras.get(universe.contextKey) ?? frameView();
                 if (focused) {
                     const base = nodes.get(selectedId)?.base ?? saved.target;
                     focusOffset.copy(camera.position).sub(controls.target).normalize().multiplyScalar(4); focusOffset.y += .8;
@@ -182,9 +184,12 @@ export default function UniverseScene(props: Props) {
             lastQuiet = reduced; dirty = false;
             if (transition) { camera.position.lerp(destination, reduced ? 1 : .09); controls.target.lerp(target, reduced ? 1 : .09); if (camera.position.distanceTo(destination) < .03) transition = false; }
             controls.update();
-            if(artistCore){if(!reduced){artistCore.rotation.y=time*.000035;if(artistHalo)artistHalo.rotation.z=time*.000045;}artistCore.material.emissiveIntensity=.2;}
+            // Bounded core/halo motion leaves song targets and shared-World curves stable.
+            const elapsed=previousTime?Math.min(time-previousTime,64):0;previousTime=time;
+            if(!reduced)ambientTime+=elapsed;
+            if(artistCore){artistCore.rotation.y=ambientTime*.000035;artistCore.position.y=Math.sin(ambientTime*.00045)*.22;if(artistHalo){artistHalo.rotation.z=ambientTime*.00009;artistHalo.rotation.x=.8+Math.sin(ambientTime*.0003)*.18;}artistCore.material.emissiveIntensity=.2;}
             if(artistLabel)placeArtistLabel();
-            function placeArtistLabel(){const point=new THREE.Vector3(0,-3.5,0).project(camera);artistLabel!.style.transform=`translate(-50%,-50%) translate(${(point.x*.5+.5)*element.clientWidth}px,${(-point.y*.5+.5)*element.clientHeight}px)`;artistLabel!.style.visibility=point.z>1?'hidden':'visible';}
+            function placeArtistLabel(){const point=new THREE.Vector3(0,-3.5+(artistCore?.position.y??0),0).project(camera);artistLabel!.style.transform=`translate(-50%,-50%) translate(${(point.x*.5+.5)*element.clientWidth}px,${(-point.y*.5+.5)*element.clientHeight}px)`;artistLabel!.style.visibility=point.z>1?'hidden':'visible';}
             const related = new Set(universe.focusIds);
             nodes.forEach((n, id) => {
                 const active = (focused || Boolean(current.current.presentation)) && id === selectedId, near = related.has(id), wide = universe.scale === 'universe';

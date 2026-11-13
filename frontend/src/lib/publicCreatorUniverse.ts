@@ -15,3 +15,12 @@ export function stageSongs(songs:ArtistSong[],selectedId?:string,playingId?:stri
  for(const id of [playingId?.replace(/^release-/,''),selectedId]){const song=songs.find(t=>t.id===id);if(song&&!result.includes(song)){const index=result.findLastIndex(t=>t.id!==selectedId&&`release-${t.id}`!==playingId);if(index>=0)result[index]=song;}}
  return result;
 }
+
+/** Public projection already strips unavailable audio; World playback uses sequence, not Canon rank. */
+export function artistWorldQueue(artist:ArtistUniverse,worldId:string){
+ return artistQueue({...artist,tracks:artist.tracks.filter(song=>song.worldId===worldId).sort((a,b)=>a.trackNumber-b.trackNumber)});
+}
+export function artistPlaybackLabel(song:ArtistSong,playingId:string|undefined,isPlaying:boolean){
+ if(!song.audioUrl)return 'Playback unavailable';
+ return playingId===`release-${song.id}`?(isPlaying?'Pause':'Resume'):'Play';
+}

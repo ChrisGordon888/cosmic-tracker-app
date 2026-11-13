@@ -60,3 +60,14 @@ No push, merge, deployment or data changes performed. Visual acceptance and real
 - frontend/tests/publicCreatorUniverse.test.cjs
 - frontend/tests/publicCuration.test.cjs
 - docs/public-artist-universe-v1.2.md (new)
+
+## Listening-first acceptance refinement — 2026-11-13
+
+- Compact approved artist identity precedes Atlas; the featured World remains first in the World shelf instead of duplicating oversized artwork above the catalog.
+- Selected-song Play/Pause/Resume and independent World-card playback use the existing shared player. World queues sort public DTO songs by track number and omit null audio; no publication changes or new queries.
+- Public Realm focus frames its stable anchor and bypasses saved in-flight camera positions. Raycasting updates scene/camera matrices before picking. These address observed code risks; the intermittent populated-account symptom still needs founder confirmation.
+- Ambient movement is deliberately limited to gentle core bob and halo rotation/tilt. Songs remain stable targets, structural endpoints update in place, and shared-World geometry does not rebuild for this motion. Pause/reduced motion freeze the ambient clock. Private Intelligence behavior is retained.
+- Current fictional browser acceptance: World Play → first song → MiniPlayer next in sequence; selected panel Pause/Resume; independent search while another song plays; one-click Realm song playback; rapid Veil → Astral focus; recenter; Pause motion; 390px layout without horizontal overflow. Fixture uses local synthetic audio and no database requests.
+- Automated: 22 focused frontend tests and 9 backend public-projection tests passed; TypeScript passed; changed-file lint had four image-optimization warnings, no errors. Public refresh/revocation and protected-audio behavior verified with fixtures, not real data mutations.
+- Remaining manual checks: populated account artwork/layout; first-load Realm focus under slow load; pointer drag/zoom; OS reduced-motion; mobile MiniPlayer clearance in the full app shell; authenticated Library/Intelligence public-presence handoffs. Existing routes were inspected and preserved.
+- Production build: initial sandbox attempt could not resolve Google Fonts; retry with network access passed, including all 48 static pages. Existing repository lint warnings remain; no font/configuration changes were made.
