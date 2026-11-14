@@ -16,3 +16,10 @@ test('Unassigned never illuminates Realm zero',()=>{
  h.reconcile([{id:'u',kind:'song',realmId:null,songId:'u',from:origin,to:new THREE.Vector3(1,2,3),color:'#888888'},{id:'zero',kind:'realm',realmId:0,from:origin,to:new THREE.Vector3(3,2,1),color:'#ffffff'}]);
  h.update(null,'u');assert.equal(group.children[0].material.opacity,.72);assert.equal(group.children[1].material.opacity,.09);
 });
+test('Private structural layer is softer, follows selected live endpoints and disposes excluded nodes',()=>{
+ const group=new THREE.Group(),h=createArtistHierarchy(group,.6),from=new THREE.Vector3(),to=new THREE.Vector3(2,3,4);
+ h.reconcile([{id:'song',kind:'song',realmId:55,songId:'private',from,to,color:'#abcdef'}]);h.update(55,'private');
+ const line=group.children[0],buffer=line.geometry.getAttribute('position');assert.equal(line.material.opacity,.72*.6);
+ to.set(5,6,7);h.update(undefined);assert.equal(line.geometry.getAttribute('position'),buffer);assert.deepEqual(Array.from(buffer.array),[0,0,0,5,6,7]);
+ h.reconcile([]);assert.equal(group.children.length,0);
+});

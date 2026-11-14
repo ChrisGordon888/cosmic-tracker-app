@@ -3,8 +3,8 @@ export type ArtistAnchorLink = {
  id:string; kind:'realm'|'song'; realmId:number|null; songId?:string;
  from:THREE.Vector3; to:THREE.Vector3; color:string;
 };
-/** Public presentation only. Reuses endpoint buffers; camera projection is Three.js-owned. */
-export function createArtistHierarchy(parent:THREE.Group){
+/** Structural membership only; independent of public projection or analytical relationships. */
+export function createArtistHierarchy(parent:THREE.Group,intensity=1){
  const links=new Map<string,{source:ArtistAnchorLink;line:THREE.Line<THREE.BufferGeometry,THREE.LineBasicMaterial>}>();
  function reconcile(sources:ArtistAnchorLink[]){
   const ids=new Set(sources.map(source=>source.id));
@@ -27,7 +27,7 @@ export function createArtistHierarchy(parent:THREE.Group){
    position.setXYZ(0,source.from.x,source.from.y,source.from.z);position.setXYZ(1,source.to.x,source.to.y,source.to.z);position.needsUpdate=true;
    const active=source.kind==='realm'?playingRealm!==undefined&&source.realmId===playingRealm:source.songId===playingId&&!!playingId;
    const focused=focus!==undefined&&source.realmId===focus,subdued=focus!==undefined&&!focused;
-   line.material.opacity=active?.72:focused?.42:subdued?.09:source.kind==='realm'?.25:.16;
+   line.material.opacity=(active?.72:focused?.42:subdued?.09:source.kind==='realm'?.25:.16)*intensity;
   }
  }
  return {reconcile,update};

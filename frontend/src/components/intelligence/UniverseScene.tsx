@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { livingUniverse } from '@/lib/livingUniverse';
 type Universe = ReturnType<typeof livingUniverse>;
-type Props = { universe: Universe; selectedId: string; onSelect: (id: string) => void; onFailure: () => void; reduced: boolean; overview: number; presentation?: { connectionLabel: string; songStates: Record<string, string>; artistName?: string; artistArtwork?: string | null; unavailableIds?: string[] }; onPath?: (a: string, b: string) => void; onRealm?: (id: number | null) => void };
+type Props = { universe: Universe; selectedId: string; onSelect: (id: string) => void; onFailure: () => void; reduced: boolean; overview: number; structure?: {label:string}; presentation?: { connectionLabel: string; songStates: Record<string, string>; artistName?: string; artistArtwork?: string | null; unavailableIds?: string[] }; onPath?: (a: string, b: string) => void; onRealm?: (id: number | null) => void };
 
 /** One renderer per mount. Data reconciliation never replaces the camera or controls. */
 export default function UniverseScene(props: Props) {
@@ -35,21 +35,21 @@ export default function UniverseScene(props: Props) {
         const layer = document.createElement('div'); layer.className = 'universe-label-layer'; element.appendChild(layer);
         type Node = { group: THREE.Group; base: THREE.Vector3; target: THREE.Vector3; face: THREE.MeshStandardMaterial; halo: THREE.MeshBasicMaterial; label: HTMLButtonElement; artwork?: string | null; texture: THREE.Texture; source: Universe['nodes'][number] };
         const nodes = new Map<string, Node>();
-        // Optional public artist composition. Private Intelligence never creates these anchors.
+        // Neutral structural layer; private Intelligence keeps its own data, camera and evidence edges.
         const anchors = new THREE.Group(); scene.add(anchors);
-        const hierarchy = current.current.presentation ? createArtistHierarchy(anchors) : null;
+        const hierarchy = (current.current.presentation || current.current.structure) ? createArtistHierarchy(anchors, current.current.structure ? .6 : 1) : null;
         const realmSpheres = new Map<string, THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>>();
         let publicCoreTexture: THREE.Texture | null = null;
         let artistHalo: THREE.Mesh | null = null;
         let artistCore: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial> | null = null;
         let artistLabel: HTMLButtonElement | null = null;
-        if (current.current.presentation?.artistName) {
-            artistCore = new THREE.Mesh(new THREE.SphereGeometry(2.5, 40, 32), new THREE.MeshStandardMaterial({color:'#b8c6d8',metalness:.75,roughness:.3,emissive:'#243346',emissiveIntensity:.25}));
+        if (current.current.presentation?.artistName || current.current.structure) {
+            artistCore = new THREE.Mesh(new THREE.SphereGeometry(current.current.structure ? 1.6 : 2.5, 40, 32), new THREE.MeshStandardMaterial({color:'#b8c6d8',metalness:.75,roughness:.3,emissive:'#243346',emissiveIntensity:.25}));
             anchors.add(artistCore);
-            const artwork=current.current.presentation.artistArtwork;
+            const artwork=current.current.presentation?.artistArtwork;
             if(artwork && /^https:\/\//.test(artwork))new THREE.TextureLoader().load(artwork,texture=>{if(disposed){texture.dispose();return;}publicCoreTexture=texture;texture.colorSpace=THREE.SRGBColorSpace;artistCore!.material.map=texture;artistCore!.material.needsUpdate=true;dirty=true;},undefined,()=>{});
-            const halo = new THREE.Mesh(new THREE.TorusGeometry(3.1,.025,8,80),new THREE.MeshBasicMaterial({color:'#b9cde5',transparent:true,opacity:.35}));artistHalo=halo;halo.rotation.x=.8;halo.rotation.y=.3;anchors.add(halo);
-            artistLabel=document.createElement('button');artistLabel.type='button';artistLabel.className='universe-artist-label';artistLabel.textContent=current.current.presentation.artistName;artistLabel.tabIndex=-1;artistLabel.style.pointerEvents='none';layer.appendChild(artistLabel);
+            const halo = new THREE.Mesh(new THREE.TorusGeometry(current.current.structure ? 2.1 : 3.1,.025,8,80),new THREE.MeshBasicMaterial({color:'#b9cde5',transparent:true,opacity:.35}));artistHalo=halo;halo.rotation.x=.8;halo.rotation.y=.3;anchors.add(halo);
+            artistLabel=document.createElement('button');artistLabel.type='button';artistLabel.className='universe-artist-label';artistLabel.textContent=current.current.structure?.label || current.current.presentation?.artistName || ''; artistLabel.tabIndex=-1;artistLabel.style.pointerEvents='none';layer.appendChild(artistLabel);
         }
         const regionLabels = new Map<string, HTMLButtonElement>();
         type Path = { edge: Universe['edges'][number]; curve: THREE.QuadraticBezierCurve3; mesh: THREE.Mesh<THREE.TubeGeometry, THREE.MeshBasicMaterial>; hit: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>; spark: THREE.Mesh; label: HTMLButtonElement; lastA: THREE.Vector3; lastB: THREE.Vector3 };
@@ -72,8 +72,8 @@ export default function UniverseScene(props: Props) {
             for (const [id, label] of regionLabels) if (!regionIds.has(id)) { label.remove(); regionLabels.delete(id); }
             for (const [id, sphere] of realmSpheres) if (!regionIds.has(id)) { anchors.remove(sphere); free(sphere); realmSpheres.delete(id); }
             for (const region of next.regions) {
-                if (current.current.presentation?.artistName && !realmSpheres.has(String(region.id))) {
-                    const sphere=new THREE.Mesh(new THREE.SphereGeometry(region.id===null?1:1.8,32,24),new THREE.MeshStandardMaterial({color:region.color,metalness:.55,roughness:.33,emissive:region.color,emissiveIntensity:.15}));
+                if ((current.current.presentation?.artistName || current.current.structure) && !realmSpheres.has(String(region.id))) {
+                    const sphere=new THREE.Mesh(new THREE.SphereGeometry(region.id===null?(current.current.structure?.7:1):current.current.structure?1.1:1.8,32,24),new THREE.MeshStandardMaterial({color:region.color,metalness:.55,roughness:.33,emissive:region.color,emissiveIntensity:.15}));
                     sphere.position.fromArray(region.position);sphere.userData.publicRealm=true;sphere.userData.realmId=region.id;anchors.add(sphere);realmSpheres.set(String(region.id),sphere);
                 }
                 const key = String(region.id); let label = regionLabels.get(key);
@@ -137,7 +137,7 @@ export default function UniverseScene(props: Props) {
             const bounds = new THREE.Box3(); const view = current.current.universe;
             const members = [...nodes.values()].filter(n => view.scale !== 'realm' || (n.source.realmId ?? null) === (view.realmId ?? null));
             members.forEach(n => bounds.expandByPoint(n.base));
-            if (current.current.presentation && view.scale === 'universe') { bounds.expandByPoint(new THREE.Vector3()); view.regions.forEach(region=>bounds.expandByPoint(new THREE.Vector3(...region.position))); }
+            if ((current.current.presentation || current.current.structure) && view.scale === 'universe') { bounds.expandByPoint(new THREE.Vector3()); view.regions.forEach(region=>bounds.expandByPoint(new THREE.Vector3(...region.position))); }
             const region = view.regions.find(r => r.id === (view.realmId ?? null));
             const center = current.current.presentation && view.scale === 'realm' && region ? new THREE.Vector3(...region.position) : members.length ? bounds.getCenter(new THREE.Vector3()) : view.scale === 'realm' && region ? new THREE.Vector3(...region.position) : new THREE.Vector3();
             const size = members.length ? bounds.getSize(new THREE.Vector3()) : new THREE.Vector3(12, 8, 8);
@@ -192,7 +192,7 @@ export default function UniverseScene(props: Props) {
             function placeArtistLabel(){const point=new THREE.Vector3(0,-3.5+(artistCore?.position.y??0),0).project(camera);artistLabel!.style.transform=`translate(-50%,-50%) translate(${(point.x*.5+.5)*element.clientWidth}px,${(-point.y*.5+.5)*element.clientHeight}px)`;artistLabel!.style.visibility=point.z>1?'hidden':'visible';}
             const related = new Set(universe.focusIds);
             nodes.forEach((n, id) => {
-                const active = (focused || Boolean(current.current.presentation)) && id === selectedId, near = related.has(id), wide = universe.scale === 'universe';
+                const active = (focused || Boolean(current.current.presentation) || Boolean(current.current.structure)) && id === selectedId, near = related.has(id), wide = universe.scale === 'universe';
                 n.target.copy(n.base); if (active) n.target.add(focusOffset);
                 n.group.position.lerp(n.target, reduced ? 1 : .12); n.group.lookAt(camera.position);
                 n.group.scale.lerp(new THREE.Vector3().setScalar(active ? (current.current.presentation ? 1.25 : 1.7) : 1), reduced ? 1 : .12);
@@ -202,7 +202,7 @@ export default function UniverseScene(props: Props) {
                 n.label.style.opacity = wide || near ? '1' : '.25'; n.label.dataset.selected = String(active); n.label.setAttribute('aria-pressed', String(active));
             });
             if(hierarchy){
-                const playingId=universe.nodes.find(node=>current.current.presentation?.songStates[node.id]==='Playing')?.id;
+                const playingId=current.current.structure ? selectedId : universe.nodes.find(node=>current.current.presentation?.songStates[node.id]==='Playing')?.id;
                 const realmFocus=universe.scale==='realm'?(universe.realmId??null):undefined;
                 hierarchy.update(realmFocus,playingId);
                 for(const [id,sphere] of realmSpheres){const highlighted=realmFocus===undefined||id===String(realmFocus);sphere.material.emissiveIntensity=highlighted?.18:.025; sphere.material.color.set(universe.regions.find(region=>String(region.id)===id)?.color??'#889099').multiplyScalar(highlighted?1:.45);}
@@ -239,7 +239,7 @@ export default function UniverseScene(props: Props) {
             }
             let labelCount = 0;
             [...nodes.entries()].sort(([a, n], [b, m]) => Number(b === selectedId) - Number(a === selectedId) || Number(related.has(b)) - Number(related.has(a)) || n.group.position.distanceToSquared(camera.position) - m.group.position.distanceToSquared(camera.position)).forEach(([id, n]) => {
-                const active = (focused || Boolean(current.current.presentation)) && id === selectedId;
+                const active = (focused || Boolean(current.current.presentation) || Boolean(current.current.structure)) && id === selectedId;
                 const relevant = universe.scale === 'universe' || related.has(id);
                 const distance = camera.position.distanceTo(n.group.position);
                 if (!active && (!relevant || labelCount >= 18 || distance > 65)) { n.label.style.visibility = 'hidden'; return; }
