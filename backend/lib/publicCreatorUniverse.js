@@ -1,3 +1,4 @@
+const {publicAudioSource}=require('../../shared/publicAudioSource');
 const {ownerEligibility}=require('./realmEditorial');
 const {publicCatalogFilter}=require('./trackVault');
 const commerce=require('./commerceCatalog');
@@ -16,7 +17,7 @@ function trackProjection(t){
  const open=!t.accessTier||t.accessTier==='public';
  return {id:id(t._id),title:t.title,worldId:t.releaseWorldId?id(t.releaseWorldId):null,realmId:t.realmId??null,
   trackNumber:t.trackNumber||0,isFocusTrack:!!t.isFocusTrack,publicCanon:!!t.publicCanon,
-  audioUrl:open?https(t.playbackStatus==='preview'?t.previewAudioUrl:t.audioUrl||t.previewAudioUrl):null};
+  audioUrl:open?publicAudioSource(t.playbackStatus==='preview'?t.previewAudioUrl:t.audioUrl||t.previewAudioUrl).url:null};
 }
 function createPublicCreatorUniverse({CreativeProfile,User,ReleaseWorld,ReleaseTrack,ReleaseAsset,CommerceMedia,CommerceOffering,CommerceProvider}){
  async function profileFor(ownerId,profileId){

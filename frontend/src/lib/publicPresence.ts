@@ -1,3 +1,4 @@
+import {publicAudioSource} from '../../../shared/publicAudioSource';
 /** Advisory only: never grants publication or proves delivery/rights. */
 export type PresenceTrack = {id:string; title:string; status:string; visibility?:string|null; catalogTreatment?:string|null; playbackStatus?:string; accessTier?:string|null; audioUrl?:string|null; previewAudioUrl?:string|null; unlockDate?:string|null; dropDate?:string|null; releaseWorldId?:string|null};
 export type PresenceWorld = {id:string;title:string;slug?:string;visibility:string;status?:string};
@@ -18,8 +19,10 @@ export function presenceDiagnostics(t:PresenceTrack,w?:PresenceWorld,now=Date.no
  if(t.accessTier&&t.accessTier!=='public')add('access',`${t.title}: audio is restricted and requires ${t.accessTier} access. Artist Universe uses anonymous public access.`, 'recording','Review recording access');
  if(['playable','preview'].includes(t.playbackStatus||'')){
   const audio=t.playbackStatus==='preview'?t.previewAudioUrl:t.audioUrl||t.previewAudioUrl;
-  if(!audio?.trim())add('missing-audio',`${t.title}: missing ${t.playbackStatus==='preview'?'preview':'public playback'} source. Full audio does not substitute for Preview.`, 'recording','Review audio source');
-  else try{const u=new URL(audio);if(u.protocol!=='https:'||u.username||u.password)throw new Error();}catch{add('invalid-audio',`${t.title}: the selected source is not a valid credential-free public HTTPS URL.`, 'recording','Review audio source');}
+  const source=publicAudioSource(audio);
+  if(source.kind==='missing')add('missing-audio',`${t.title}: missing ${t.playbackStatus==='preview'?'preview':'public playback'} source. Full audio does not substitute for Preview.`, 'recording','Review audio source');
+  else if(source.kind==='unsupported')add('unsupported-audio',`${t.title}: unsupported/private source configuration. Use an existing canonical /music/realms/ recording or a stable public HTTPS URL without query credentials, expiry or redirects.`, 'recording','Review audio source');
+  else if(source.kind==='invalid')add('invalid-audio',`${t.title}: the selected source is not a valid public HTTPS URL or allowed same-origin recording path.`, 'recording','Review audio source');
  }
  return issues;
 }

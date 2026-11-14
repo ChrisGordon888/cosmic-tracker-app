@@ -11,6 +11,7 @@ import { useMusicPlayer } from '@/hooks/useMusicPlayer';
 import { useCreatorView } from '@/context/CreatorViewProvider';
 import { usePlatformAccess } from '@/context/PlatformAccessProvider';
 import { getMusicAvailability } from '@/lib/musicAvailability';
+import { publicAudioSource } from '../../../../../shared/publicAudioSource';
 import { playerRealm } from '@/lib/playerRealm';
 import WorldProof from '@/components/world/WorldProof';
 import { isWorldProof } from '@/lib/worldProof';
@@ -311,7 +312,10 @@ function getTrackAvailability(
     isCreatorView: boolean,
     isSignedIn = false,
 ) {
-    const availability = getMusicAvailability(track, {
+    const availability = getMusicAvailability(isCreatorView ? track : {...track,
+        audioUrl: publicAudioSource(track.audioUrl).url,
+        previewAudioUrl: publicAudioSource(track.previewAudioUrl).url,
+    }, {
         isCreatorView,
         isSignedIn,
     });

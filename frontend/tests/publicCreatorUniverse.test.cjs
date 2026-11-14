@@ -81,3 +81,8 @@ test('explicit catalog selection requests focus while shared playback updates on
  assert.match(stage,/members.findIndex\(item=>item.id===song.id\)\/12/);
  assert.match(stage,/\[focusRequest,songs\]/);
 });
+test('same-origin recording references reach the shared queue unchanged',()=>{
+ const source='/music/realms/55/Glory-n-Power.mp3';
+ const queue=artistQueue({...artist,tracks:[{...artist.tracks[0],realmId:55,audioUrl:source},artist.tracks[1]]});
+ assert.equal(queue.length,1);assert.equal(queue[0].trackUrl,source);assert.equal(queue[0].realmId,55);
+});
