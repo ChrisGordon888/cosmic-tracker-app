@@ -1,5 +1,7 @@
 'use client';
 import '@xyflow/react/dist/style.css';
+import ArtistPresentationControl, {type ArtistPresentationRecord} from '../creator/ArtistPresentationControl';
+import {presenceDiagnostics,type PresenceTrack,type PresenceWorld} from '@/lib/publicPresence';
 import ContextualRealmDiscovery from '../creator/ContextualRealmDiscovery';
 import type {CreatorPath,PathSave} from './CreatorPaths';
 import IntelligenceCollection from './IntelligenceCollection';
@@ -44,6 +46,8 @@ export default function IntelligenceWorkbench({experiments=[],onSaveExperiment,o
  const navigationRead=useRef(false);
  useEffect(()=>{if(!navigationRead.current){navigationRead.current=true;setSelectedId(intelligenceNavigation(window.location.search,analysis.songs.map(s=>s.trackId)).songId);}},[analysis]);
  const song=analysis.songs.find(s=>s.trackId===selectedId);
+ const presentationTrack=(tracks as (ArtistPresentationRecord & PresenceTrack)[]).find(t=>t.id===selectedId);
+ const presentationWorld=(worlds as PresenceWorld[]).find(w=>w.id===presentationTrack?.releaseWorldId);
  const project=analysis.projects.find(p=>p.world.id===worldId)??analysis.projects.find(p=>p.world.slug==='sirens-in-neverland')??analysis.projects[0];
  const ownedProject=analysis.projects.find(p=>p.world.id===song?.sourceFacts.releaseWorldId);
  const responseFor=(identity:HypothesisIdentity)=>feedback.find(f=>f.hypothesisKey===identity.hypothesisKey);
@@ -58,6 +62,7 @@ export default function IntelligenceWorkbench({experiments=[],onSaveExperiment,o
  return <main className="intelligence-workbench"><header className="intelligence-header"><div><p className="intelligence-eyebrow">Intelligence</p><h1>Your impossible universe.</h1></div><button onClick={onRefresh} disabled={refreshing}>{refreshing?'Refreshing…':'Refresh sources'}</button></header>
  {analysis.invalidCount>0&&<p role="alert">{analysis.invalidCount} catalog records could not be read. Refresh sources or report this data-loading problem; these records have not been deleted.</p>}
  {analysis.songs.length===0&&<p role="status">{intelligenceEmptyMessage(tracks.length,catalog,analysis)}</p>}
+ {presentationTrack&&<div className="universe-depth"><ArtistPresentationControl record={presentationTrack} onSaved={onSourcesChanged??onRefresh}/><p>{presentationTrack.artistUniverseIncluded===false?'Hidden from your artist page; Library and Intelligence are unchanged.':presenceDiagnostics(presentationTrack,presentationWorld).length?'Included preference; public playback has unmet requirements.':'Recording checks pass; public identity and delivery still need verification.'} <Link href={`/creator/library?track=${encodeURIComponent(presentationTrack.id)}&presence=1#public-presence`}>Review public eligibility →</Link></p></div>}
  {analysis.songs.length>0&&<LivingIntelligence onFindRealm={()=>setRealmDiscovery(true)} audioProfiles={audioProfiles} onHide={onInclusion?()=>void changeInclusion(selectedId,false):undefined} inclusionBusy={inclusionBusy} paths={paths} onSavePath={onSavePath} onRemovePath={onRemovePath} discovery={focusedHypothesis&&<details><summary>A possible direction · your take</summary><p>{focusedHypothesis.text}</p><p>{focusedHypothesis.why}</p>{focusedHypothesis.identity&&feedbackControl({...focusedHypothesis.identity,statement:focusedHypothesis.text})}</details>} analysis={analysis} selectedId={song?.trackId??''} onSelect={id=>selectSong(id,false)} listening={listening} directions={directions} onDirection={onDirection} onShape={ids=>{setSeedRequest({ids,nonce:Date.now()});setDesk('experiments');requestAnimationFrame(()=>compassRef.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));}} onInspect={()=>{setDesk('song');requestAnimationFrame(()=>inspector.current?.scrollIntoView({block:'start'}));}}/>}
  {realmDiscovery&&song&&<ContextualRealmDiscovery track={{...song.sourceFacts,status:song.sourceFacts.status??'draft',visibility:song.sourceFacts.visibility??'private'}} catalog={analysis.songs.map(s=>({...s.sourceFacts,status:s.sourceFacts.status??'draft',visibility:s.sourceFacts.visibility??'private'}))} releases={new Map(analysis.projects.map(p=>[p.world.id,p.world]))} onClose={()=>setRealmDiscovery(false)} onChanged={onSourcesChanged??(async()=>onRefresh())}/>}
  {onInclusion&&<IntelligenceCollection catalog={catalog} hiddenIds={hiddenTrackIds} onChange={changeInclusion} busy={inclusionBusy}/>}
