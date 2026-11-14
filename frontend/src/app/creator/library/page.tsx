@@ -1190,10 +1190,10 @@ export default function CreatorLibraryPage() {
                     <p>{formatLabel(track.playbackStatus)} · {formatLabel(track.visibility)}</p>
                   </div>
                   <div>
-                    <span className={`creator-library-publish-state is-${track.publishingState}`}>
-                      {track.visibility==='private'||['vault','test'].includes(track.catalogTreatment||'')||track.status==='archived'?'Private / excluded':presenceIssues(track,release??undefined).length?'Needs attention':'Recording eligible · verify identity'}
-                    </span>
                     <ArtistPresentationControl record={track} onSaved={refetch}/>
+                    {track.artistUniverseIncluded!==false && <small className={`creator-library-publish-state is-${track.publishingState}`}>
+                      {track.visibility==='private'||['vault','test'].includes(track.catalogTreatment||'')||track.status==='archived'?'Private recording · see Manage':presenceIssues(track,release??undefined).length?'Public requirements unmet · see Manage':'Recording ready · identity requirements apply'}
+                    </small>}
                   </div>
                   <div className="creator-library-row-actions">                    {(track.audioUrl || track.previewAudioUrl) && (
                       <button

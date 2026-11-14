@@ -16,7 +16,7 @@ export default function ArtistPresentationControl({record,kind='track',onSaved}:
   catch{setMessage('Could not confirm the saved presentation. Reload and retry; no publication changes were requested.');}
  }
  return <div className="artist-presentation-control" style={{maxWidth:'100%',overflowWrap:'anywhere'}}>
-  <span>Artist Universe: {record.artistUniverseIncluded===false?'Excluded':'Included'}{record.artistUniverseIncluded==null?' (default)':''}</span>{' '}
+  <span>Artist Page: {record.artistUniverseIncluded===false?'Excluded':'Included'}</span>{' '}
   <button type="button" style={{minHeight:44,whiteSpace:'normal'}} disabled={loading||!record.updatedAt} aria-label={`${record.artistUniverseIncluded===false?'Include':'Exclude'} ${record.title} ${kind==='world'?'World card':'song'} ${record.artistUniverseIncluded===false?'in':'from'} Artist Universe`} onClick={()=>void change()}>{loading?'Saving…':record.artistUniverseIncluded===false?'Include':'Exclude'}</button>
   {kind==='world'&&<p>{record.visibility!=='public'||!['active','released'].includes(record.status||'')?'Not currently eligible: World must be Public and Active/Released. ':''}World card only. Included songs remain independent; its published World URL stays unchanged.</p>}
   {!record.updatedAt&&<p>Reload to obtain the current version before saving.</p>}
