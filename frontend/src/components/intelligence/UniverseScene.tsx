@@ -44,12 +44,12 @@ export default function UniverseScene(props: Props) {
         let artistCore: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial> | null = null;
         let artistLabel: HTMLButtonElement | null = null;
         if (current.current.presentation?.artistName || current.current.structure) {
-            artistCore = new THREE.Mesh(new THREE.SphereGeometry(current.current.structure ? 1.6 : 2.5, 40, 32), new THREE.MeshStandardMaterial({color:'#b8c6d8',metalness:.75,roughness:.3,emissive:'#243346',emissiveIntensity:.25}));
+            artistCore = new THREE.Mesh(new THREE.SphereGeometry(current.current.structure ? 3.2 : 2.5, 40, 32), new THREE.MeshStandardMaterial({color:'#b8c6d8',metalness:.75,roughness:.3,emissive:'#243346',emissiveIntensity:.25}));
             anchors.add(artistCore);
             const artwork=current.current.presentation?.artistArtwork;
             if(artwork && /^https:\/\//.test(artwork))new THREE.TextureLoader().load(artwork,texture=>{if(disposed){texture.dispose();return;}publicCoreTexture=texture;texture.colorSpace=THREE.SRGBColorSpace;artistCore!.material.map=texture;artistCore!.material.needsUpdate=true;dirty=true;},undefined,()=>{});
-            const halo = new THREE.Mesh(new THREE.TorusGeometry(current.current.structure ? 2.1 : 3.1,.025,8,80),new THREE.MeshBasicMaterial({color:'#b9cde5',transparent:true,opacity:.35}));artistHalo=halo;halo.rotation.x=.8;halo.rotation.y=.3;anchors.add(halo);
-            artistLabel=document.createElement('button');artistLabel.type='button';artistLabel.className='universe-artist-label';artistLabel.textContent=current.current.structure?.label || current.current.presentation?.artistName || ''; artistLabel.tabIndex=-1;artistLabel.style.pointerEvents='none';layer.appendChild(artistLabel);
+            const halo = new THREE.Mesh(new THREE.TorusGeometry(current.current.structure ? 3.8 : 3.1,.025,8,80),new THREE.MeshBasicMaterial({color:'#b9cde5',transparent:true,opacity:.35}));artistHalo=halo;halo.rotation.x=.8;halo.rotation.y=.3;anchors.add(halo);
+            artistLabel=document.createElement('button');artistLabel.type='button';artistLabel.className='universe-artist-label';artistLabel.textContent=(current.current.structure ? 'COSMIC · Your private catalog' : '') || current.current.presentation?.artistName || ''; artistLabel.tabIndex=-1;artistLabel.style.pointerEvents='none';layer.appendChild(artistLabel);
         }
         const regionLabels = new Map<string, HTMLButtonElement>();
         type Path = { edge: Universe['edges'][number]; curve: THREE.QuadraticBezierCurve3; mesh: THREE.Mesh<THREE.TubeGeometry, THREE.MeshBasicMaterial>; hit: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>; spark: THREE.Mesh; label: HTMLButtonElement; lastA: THREE.Vector3; lastB: THREE.Vector3 };
@@ -73,7 +73,11 @@ export default function UniverseScene(props: Props) {
             for (const [id, sphere] of realmSpheres) if (!regionIds.has(id)) { anchors.remove(sphere); free(sphere); realmSpheres.delete(id); }
             for (const region of next.regions) {
                 if ((current.current.presentation?.artistName || current.current.structure) && !realmSpheres.has(String(region.id))) {
-                    const sphere=new THREE.Mesh(new THREE.SphereGeometry(region.id===null?(current.current.structure?.7:1):current.current.structure?1.1:1.8,32,24),new THREE.MeshStandardMaterial({color:region.color,metalness:.55,roughness:.33,emissive:region.color,emissiveIntensity:.15}));
+                    const sphere=new THREE.Mesh(new THREE.SphereGeometry(region.id === null ? 1 : current.current.structure ? 2.1 : 1.8,32,24),new THREE.MeshStandardMaterial({color:region.color,metalness:.55,roughness:.33,emissive:region.color,emissiveIntensity:.15}));
+                    if (current.current.structure && region.id !== null) {
+                        const halo = new THREE.Mesh(new THREE.TorusGeometry(2.65, .025, 8, 64), new THREE.MeshBasicMaterial({color: region.color, transparent: true, opacity: .24}));
+                        halo.rotation.x = .65; halo.rotation.y = .25; sphere.add(halo);
+                    }
                     sphere.position.fromArray(region.position);sphere.userData.publicRealm=true;sphere.userData.realmId=region.id;anchors.add(sphere);realmSpheres.set(String(region.id),sphere);
                 }
                 const key = String(region.id); let label = regionLabels.get(key);
@@ -195,7 +199,7 @@ export default function UniverseScene(props: Props) {
                 const active = (focused || Boolean(current.current.presentation) || Boolean(current.current.structure)) && id === selectedId, near = related.has(id), wide = universe.scale === 'universe';
                 n.target.copy(n.base); if (active) n.target.add(focusOffset);
                 n.group.position.lerp(n.target, reduced ? 1 : .12); n.group.lookAt(camera.position);
-                n.group.scale.lerp(new THREE.Vector3().setScalar(active ? (current.current.presentation ? 1.25 : 1.7) : 1), reduced ? 1 : .12);
+                n.group.scale.lerp(new THREE.Vector3().setScalar(active ? (current.current.presentation ? 1.25 : current.current.structure ? 1.35 : 1.7) : 1), reduced ? 1 : .12);
                 n.halo.opacity = active ? 1 : wide || near ? .65 : .12; n.face.emissiveIntensity = active ? .35 : wide || near ? .13 : .015;
                 const state = current.current.presentation?.songStates[id];
                 if (state) { n.label.textContent = n.source.title; n.label.disabled = current.current.presentation?.unavailableIds?.includes(id) ?? false; n.label.setAttribute('aria-label', `${n.source.title} · ${state}`); n.label.dataset.playback = state; n.face.emissiveIntensity=state==='Playing'?(reduced?.3:.3+Math.sin(time*.0018)*.06):state==='Paused'?.16:.08; }
