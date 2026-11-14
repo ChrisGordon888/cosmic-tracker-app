@@ -414,7 +414,7 @@ export default function PublishingReadinessPage() {
                         </section>
 
                         <section className="mt-6 rounded-[2rem] border border-white/10 bg-white/[0.03] p-6 sm:p-8">
-                            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                            <div className="grid min-w-0 gap-5">
                                 <div className="max-w-2xl">
                                     <p className="text-xs uppercase tracking-[0.18em] text-white/35">
                                         Publication Controls
@@ -434,16 +434,16 @@ export default function PublishingReadinessPage() {
                                     </p>
                                 </div>
 
-                                <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:flex-wrap">
+                                <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-start [&>button]:whitespace-normal">
                                     {release?.status === "archived" ? (
                                         <button type="button" onClick={() => void handleRestore()} disabled={mutating} className="rounded-full border border-sky-300/25 bg-sky-300/[0.07] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-sky-100 disabled:opacity-40">
                                             {restoreState.loading ? "Restoring…" : "Restore release"}
                                         </button>
                                     ) : null}
                                     {release?.visibility === "public" && release.status === "draft" && (
-                                        <div>
-                                            <p>This World is publicly accessible but its lifecycle is Draft. Artist Universe requires Active or Released. Activation does not approve recording audio or grant Nexus placement.</p>
-                                            <button type="button" disabled={!readiness.ready || mutating} onClick={() => void handlePublish()} className="rounded-full border border-[#DCBA5C]/30 px-5 py-3 disabled:opacity-40">
+                                        <div className="w-full min-w-0 basis-full rounded-2xl border border-white/10 p-4">
+                                            <p className="max-w-3xl text-sm leading-6 text-white/70">This World is publicly accessible but its lifecycle is Draft. Artist Universe requires Active or Released. Activation does not approve recording audio or grant Nexus placement.</p>
+                                            <button type="button" disabled={!readiness.ready || mutating} onClick={() => void handlePublish()} className="mt-3 max-w-full whitespace-normal rounded-full border border-[#DCBA5C]/30 px-5 py-3 disabled:opacity-40">
                                                 {publishState.loading ? "Activating…" : "Activate for Artist Universe"}
                                             </button>
                                         </div>
