@@ -3,7 +3,7 @@
 import { publicWorldHref } from '@/lib/releaseSharing';
 import MediaStorageNotice from '@/components/creator/MediaStorageNotice';
 
-import PublicCurationReview from '@/components/creator/PublicCurationReview';
+import PublicCurationReview, {presenceIssues} from '@/components/creator/PublicCurationReview';
 import CatalogIntelligencePanel from '@/components/creator/CatalogIntelligencePanel';
 import CatalogCleanupActions from '@/components/creator/CatalogCleanupActions';
 import { usePlatformAccess } from '@/context/PlatformAccessProvider';
@@ -875,15 +875,17 @@ export default function CreatorLibraryPage() {
             <button type="button" className="is-primary" onClick={() => audioInputRef.current?.click()} disabled={isUploadingSongs}>+ Add Music</button>
           </div>
         </header>
+        <details className="creator-library-organize" id="publishing-tools"><summary>Publishing · Public Presence &amp; Worlds</summary>
+          <PublicCurationReview onClearFocus={()=>setPresenceTrackId(null)} focusTrackId={presenceTrackId} tracks={tracks} worlds={releases} onSaved={refetch}/>
+        </details>
         <details className="creator-library-organize" id="organize">
-          <summary>Organize Library</summary>
+          <summary>Advanced Tools · rights, cleanup &amp; Intelligence</summary>
           <p>Tools use your current catalog filters. Change Library / Vault below to review another selection.</p>
           <div className="creator-library-hero-actions">
             <button type="button" disabled={!filteredTracks.length} onClick={()=>{setVaultQueue(filteredTracks.map(t=>t.id));setVaultIndex(0);}}>Review catalog / rights</button>
             <button type="button" disabled={!filteredTracks.length} onClick={()=>{setCleanupQueue(filteredTracks.map(t=>({...t})));setCleanupIndex(0);}}>Clean up Library</button>
             <button type="button" disabled={!filteredTracks.some(t=>matchesCleanup(t,"realm"))} onClick={()=>{setSmartQueue(filteredTracks.filter(t=>matchesCleanup(t,"realm")).map(t=>({...t})));setSmartIndex(0);}}>Smart Sort · optional review ({filteredTracks.filter(t=>matchesCleanup(t,"realm")).length})</button>
           </div>
-        <PublicCurationReview onClearFocus={()=>setPresenceTrackId(null)} focusTrackId={presenceTrackId} tracks={tracks} worlds={releases} onSaved={refetch}/>
         <CatalogIntelligencePanel tracks={tracks} ownerId={creatorIdentity?.id??''} onInspect={id=>{
           setView('tracks');setVaultFilter('current');setSearch('');setReleaseFilter('all');setRealmFilter('all');setStatusFilter('all');setPublishingFilter('all');setCleanupFilter('all');
           requestAnimationFrame(()=>{const target=document.getElementById(`catalog-track-${id}`);target?.scrollIntoView({block:'center'});target?.focus({preventScroll:true});});
@@ -1051,7 +1053,7 @@ export default function CreatorLibraryPage() {
             ["Organized", summary.organized],
             ["Needs cleanup", summary.total-summary.organized],
             ["Standalone Catalog", summary.standalone],
-            ["Published", summary.published],
+            ["Nexus flags", summary.published],
             ["Realm undecided", summary.needsRealm],
             ["Needs audio", summary.needsAudio],
             ["Review readiness", summary.ready],
@@ -1147,7 +1149,7 @@ export default function CreatorLibraryPage() {
               <div><span>Signal</span><small>{filteredTracks.length} shown</small></div>
               <span>Release / Realm</span>
               <span>Status</span>
-              <span>Publishing</span>
+              <span>Public presence</span>
               <span>Actions</span>
             </div>
             {filteredTracks.map((track) => {
@@ -1161,7 +1163,7 @@ export default function CreatorLibraryPage() {
                     </div>
                     <div>
                       <strong>{track.title}</strong>
-                      <button type="button" onClick={()=>{setVaultQueue([track.id]);setVaultIndex(0);}}>Vault / rights</button>
+
                       {track.catalogTreatment && track.catalogTreatment!=='current' && <small>{track.catalogTreatment==='vault'?'Private Vault':'Test / Sandbox'}</small>}
                       <p>{track.bpm ? `${track.bpm} BPM` : "BPM TBD"} · {track.keySignature || "Key TBD"}</p>
                       <small className={track.artworkUrl ? "has-track-art" : "uses-release-art"}>
@@ -1182,11 +1184,26 @@ export default function CreatorLibraryPage() {
                   </div>
                   <div>
                     <span className={`creator-library-publish-state is-${track.publishingState}`}>
-                      {getPublishingLabel(track.publishingState)}
+                      {track.visibility==='private'||['vault','test'].includes(track.catalogTreatment||'')||track.status==='archived'?'Private / excluded':presenceIssues(track,release??undefined).length?'Needs attention':'Recording eligible · verify identity'}
                     </span>
-                    <p>{track.nexusSortOrder === 999 ? "Auto sort" : `Sort ${track.nexusSortOrder}`}</p>
+
                   </div>
-                  <div className="creator-library-row-actions"><button type="button" onClick={()=>{setPresenceTrackId(track.id);requestAnimationFrame(()=>document.getElementById('public-presence')?.scrollIntoView({block:'start'}));}}>Manage Public Presence</button>
+                  <div className="creator-library-row-actions">                    {(track.audioUrl || track.previewAudioUrl) && (
+                      <button
+                        type="button"
+                        className={currentTrack?.id === `library-${track.id}` ? "is-current-signal" : undefined}
+                        onClick={() => playLibraryTrack(track)}
+                      >
+                        {currentTrack?.id === `library-${track.id}` && isPlaying
+                          ? "Pause"
+                          : track.playbackStatus === "preview"
+                            ? "Preview"
+                            : "Play"}
+                      </button>
+                    )}
+<button type="button" aria-label={`Manage ${track.title}`} onClick={()=>{setPresenceTrackId(track.id);requestAnimationFrame(()=>{const parent=document.getElementById('publishing-tools') as HTMLDetailsElement|null;if(parent)parent.open=true;const panel=document.getElementById('public-presence') as HTMLDetailsElement|null;if(panel){panel.open=true;panel.scrollIntoView({block:'start'});panel.focus({preventScroll:true});}});}}>Manage</button>
+                    <details className="creator-library-more"><summary>More</summary><div><p>{getPublishingLabel(track.publishingState)} · {track.nexusSortOrder === 999 ? "Auto sort" : `Editorial sort ${track.nexusSortOrder}`}</p>
+                    <button type="button" onClick={()=>{setVaultQueue([track.id]);setVaultIndex(0);}}>Vault / rights</button>
                     <Link href={`/creator/intelligence?song=${encodeURIComponent(track.id)}`}>Explore connections →</Link>
                     <button type="button" onClick={()=>{setSmartQueue([{...track}]);setSmartIndex(0);}}>Suggest placement</button>
                     <CatalogCleanupActions treatment={track.catalogTreatment} status={track.status} onSave={async input=>{
@@ -1236,24 +1253,12 @@ export default function CreatorLibraryPage() {
                         </button>
                       </>
                     )}
-                    {(track.audioUrl || track.previewAudioUrl) && (
-                      <button
-                        type="button"
-                        className={currentTrack?.id === `library-${track.id}` ? "is-current-signal" : undefined}
-                        onClick={() => playLibraryTrack(track)}
-                      >
-                        {currentTrack?.id === `library-${track.id}` && isPlaying
-                          ? "Pause"
-                          : track.playbackStatus === "preview"
-                            ? "Preview"
-                            : "Play"}
-                      </button>
-                    )}
                     {release && <Link href={publicWorldHref(release.slug, release.id)}>Portal</Link>}
                     {realm && <Link href={`/realms/${realm.id}`}>Realm</Link>}
                     {track.showInNexus && <Link href="/nexus">Nexus</Link>}
+                    </div></details>
                   </div>
-                  <InlineTrackSignals track={track} catalog={tracks} onRefresh={refetch} />
+                  <details className="creator-library-signals"><summary>Creative signals · tags &amp; context</summary><InlineTrackSignals track={track} catalog={tracks} onRefresh={refetch} /></details>
                 </article>
               );
             })}

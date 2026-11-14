@@ -29,3 +29,15 @@ Automated: 23 focused frontend tests and 9 backend public-projection tests passe
 Manual: open each reported track's Public Presence, record World lifecycle/visibility, dates, access and catalog state; verify active public identity; refresh public artist page after any separately authorized creator change. Select a song from another Realm and from a focused page beyond twelve; verify explicit focus, then MiniPlayer next without camera movement. Expand a World and play its middle track; confirm next order and Enter World remains independent. Check full-shell mobile player clearance and OS reduced motion.
 
 Build resolution: normal checkout compiled then failed to locate generated page modules for unrelated routes. A fresh disposable source copy completed the production build successfully (48 static pages). This supports a local output/artifact issue rather than a reproducible source failure; no active output was deleted or existing server restarted.
+
+## Recovery + Library workflow checkpoint
+
+V1.3 closed at `9b53043`. Library refinement retains all existing action handlers and mutation authorization:
+- Rows: Play / Manage / More. More contains rights, connections, placement, cleanup/archive/sandbox, Workshop/project organization and contextual destinations. Creative signals remain in their own collapsed row disclosure.
+- Publishing: focused one-song Public Presence, concise requirements, optional technical explanation and Advanced curation. Overview links to existing Workshop when available; World publishing remains its established route. World controls are compact disclosures named by title, visibility, lifecycle and Canon state, scoped to the focused song when applicable.
+- Advanced Tools: rights review, Smart Sort, cleanup, Intelligence and exposure audit. Existing catalog search/filter/group and Vault controls unchanged. Nexus flag totals are labeled as flags, not publication proof.
+- Eligibility wording does not certify identity/account eligibility from incomplete Library evidence. Private/excluded records are labeled explicitly. No real Glory n Power/Bank data was inspected or modified; owner-reported diagnostics are not independent runtime verification.
+
+Verification: 17 focused curation/sorting/Library cleanup tests passed; TypeScript passed; changed-file lint had two existing image warnings and no errors; isolated production build passed. Browser used actual Library component with fictional session/query responses, no backend and saves disabled: Manage focused one song; More opened with keyboard; Play synchronized MiniPlayer; Private Vault filter hid the Listed fixture and resetting restored it; 390px had no horizontal overflow. This is not authenticated account acceptance. Final post-build change only renames the misleading Published statistic to Nexus flags.
+
+Remaining: populated-account usability and full-shell mobile review; actual World lifecycle/audio URL diagnosis for Glory n Power and Bank; authenticated publishing links, without changing publication until separately intended by the creator. No new authorization, models, mutation logic or publication rules.

@@ -11,7 +11,7 @@ test('Rapid curation requires explicit confirmed choice; cancellation sends noth
  assert.match(m.exports.presenceIssues({...eligible,visibility:'private'}).join(' '),/visibility/);
  const tree=m.exports.default({tracks:[{id:'t',title:'Fixture',updatedAt:'2026-10-07',status:'demo',visibility:'private'},{id:'other',title:'Other',status:'released',visibility:'public'}],focusTrackId:'t',worlds:[],onSaved:async()=>{}});
  const walk=node=>Array.isArray(node)?node.flatMap(walk):node&&typeof node==='object'?[node,...walk(node.props?.children)]:[];
- assert.equal(walk(tree).filter(n=>n.type==='strong').length,1);assert.equal(tree.props.open,true);
+ assert.equal(walk(tree).filter(n=>n.type==='strong').length,1);assert.equal(tree.props.open,true);assert.ok(walk(tree).some(n=>n.type==='p'&&[n.props.children].flat().filter(v=>typeof v==='string').join(' ').includes('Private or intentionally excluded')));assert.ok(walk(tree).some(n=>n.type==='summary'&&n.props.children==='Advanced curation'));assert.ok(walk(tree).some(n=>n.type==='summary'&&n.props.children==='How public presence works'));
  const button=walk(tree).find(n=>n.type==='button'&&n.props.children==='Listed / public catalog');
  assert.equal(calls.length,0);button.props.onClick();await Promise.resolve();assert.equal(calls.length,0);
  confirmed=true;button.props.onClick();await new Promise(resolve=>setImmediate(resolve));assert.equal(calls.length,1);assert.equal(calls[0].variables.choice,'listed');assert.equal(calls[0].variables.expectedUpdatedAt,'2026-10-07');assert.equal(calls[0].variables.confirmImpact,true);
