@@ -1,7 +1,7 @@
 'use client';
 import {gql,useMutation} from '@apollo/client';
 import {useEffect,useState} from 'react';
-export type ArtistPresentationRecord={id:string;title:string;status?:string;visibility?:string;updatedAt?:string|null;artistUniverseIncluded?:boolean|null};
+export type ArtistPresentationRecord={id:string;title:string;status?:string;visibility?:string|null;updatedAt?:string|null;artistUniverseIncluded?:boolean|null};
 export const TRACK_PRESENTATION=gql`mutation SetTrackArtistPresentation($id:ID!,$included:Boolean!,$expectedUpdatedAt:String!){setTrackArtistPresentation(id:$id,included:$included,expectedUpdatedAt:$expectedUpdatedAt){id artistUniverseIncluded updatedAt}}`;
 export const WORLD_PRESENTATION=gql`mutation SetWorldArtistPresentation($id:ID!,$included:Boolean!,$expectedUpdatedAt:String!){setWorldArtistPresentation(id:$id,included:$included,expectedUpdatedAt:$expectedUpdatedAt){id artistUniverseIncluded updatedAt}}`;
 export default function ArtistPresentationControl({record,kind='track',onSaved}:{record:ArtistPresentationRecord;kind?:'track'|'world';onSaved?:()=>unknown}){

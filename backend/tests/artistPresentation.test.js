@@ -8,9 +8,17 @@ test('Owner/version constrained presentation writes alter no publication or edit
  await setArtistPresentation(model,'a','t',false,date.toISOString());assert.equal(row.artistUniverseIncluded,false);
  await assert.rejects(setArtistPresentation(model,'b','t',true,date.toISOString()),/unavailable/);
  await assert.rejects(setArtistPresentation(model,'a','t',true,'2025-01-01'),/changed/);
- await setArtistPresentation(model,'a','t',true,date.toISOString());assert.equal(row.artistUniverseIncluded,true);assert.equal(row.realmId,55);assert.equal(row.showInNexus,true);assert.equal(row.visibility,'listed');assert.equal(row.publicCanon,true);
+ await setArtistPresentation(model,'a','t',true,require('graphql').GraphQLString.serialize(date));assert.equal(row.artistUniverseIncluded,true);assert.equal(row.realmId,55);assert.equal(row.showInNexus,true);assert.equal(row.visibility,'listed');assert.equal(row.publicCanon,true);
 });
 test('Both entity mutations require active creator ownership and preserve null defaults',async()=>{
  assert.equal(new T().artistUniverseIncluded,undefined);assert.equal(new W().artistUniverseIncluded,undefined);
  for(const name of ['setTrackArtistPresentation','setWorldArtistPresentation'])for(const user of [null,{id:'a',role:'listener'},{id:'a',role:'creator',creatorStatus:'invited'}])await assert.rejects(r.Mutation[name](null,{id:'x',included:false,expectedUpdatedAt:new Date().toISOString()},{user}));
+});
+test('Presentation preferences are owner-only metadata on separate public record types',()=>{
+ for(const type of ['ReleaseTrack','ReleaseWorld']){
+  const field=r[type].artistUniverseIncluded,record={ownerId:'a',artistUniverseIncluded:false};
+  assert.equal(field(record,null,{user:{id:'a'}}),false);
+  assert.equal(field(record,null,{user:{id:'b'}}),null);
+  assert.equal(field(record,null,{user:null}),null);
+ }
 });

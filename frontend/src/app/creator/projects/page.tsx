@@ -3,6 +3,7 @@
 import { publicWorldHref } from '@/lib/releaseSharing';
 import { activeCreatorProjects } from "@/lib/creatorNavigation";
 
+import ArtistPresentationControl from '@/components/creator/ArtistPresentationControl';
 import ProjectCanonControl from "@/components/creator/ProjectCanonControl";
 import Link from "next/link";
 import { gql, useMutation, useQuery } from "@apollo/client";
@@ -26,6 +27,7 @@ const MY_CREATIVE_PROFILES = gql`
 const MY_RELEASE_WORLDS = gql`
   query MyReleaseWorlds {
     myReleaseWorlds {
+      artistUniverseIncluded
       id
       title
       slug
@@ -111,6 +113,7 @@ type CreativeProfile = {
 };
 
 type ReleaseWorld = {
+  artistUniverseIncluded?:boolean|null;
   id: string;
   title: string;
   slug: string;
@@ -721,7 +724,7 @@ export default function CreatorProjectsPage() {
                     <Link href={`/releases/${world.slug}/board`} className="creator-projects-primary-button">Open Workshop</Link>
                     {world.visibility === "public" && <Link href={publicWorldHref(world.slug, world.id)} className="creator-projects-secondary-button">View Portal</Link>}
                   </div>
-                  <ProjectCanonControl world={world} onSaved={refetch} />
+                  <ArtistPresentationControl kind="world" record={world} onSaved={refetch}/><ProjectCanonControl world={world} onSaved={refetch} />
                   <details className="creator-project-details">
                     <summary>Project details &amp; publishing</summary>
                     <p className="creator-projects-release-card-slug">/{world.slug}</p>

@@ -3,6 +3,8 @@
 import { publicWorldHref } from '@/lib/releaseSharing';
 import MediaStorageNotice from '@/components/creator/MediaStorageNotice';
 
+import CatalogArtistReview from '@/components/creator/CatalogArtistReview';
+import ArtistPresentationControl from '@/components/creator/ArtistPresentationControl';
 import PublicCurationReview, {presenceIssues} from '@/components/creator/PublicCurationReview';
 import CatalogIntelligencePanel from '@/components/creator/CatalogIntelligencePanel';
 import CatalogCleanupActions from '@/components/creator/CatalogCleanupActions';
@@ -45,6 +47,7 @@ const REPAIR_PROJECT_LINK = gql`
 const CREATOR_LIBRARY_QUERY = gql`
   query CreatorLibrary {
     myReleaseWorlds {
+      artistUniverseIncluded
       publicCanon
       id
       title
@@ -58,6 +61,7 @@ const CREATOR_LIBRARY_QUERY = gql`
     }
 
     myCatalogTracks {
+      artistUniverseIncluded
       publicCanon
       catalogTreatment
       legacyRegistryId
@@ -216,6 +220,7 @@ const ARCHIVE_LIBRARY_RELEASE = gql`
 type LibraryView = "tracks" | "releases" | "realms" | "publishing";
 
 type ReleaseWorld = {
+  artistUniverseIncluded?:boolean|null;
   id: string;
   title: string;
   slug: string;
@@ -235,6 +240,7 @@ type OrganizeResult = {
 } | null;
 
 type ReleaseTrack = CatalogTrack & VaultTrack & {
+  artistUniverseIncluded?:boolean|null;
   ownerId?: string;
   creativeSignals?: string[] | null;
   creativeDecisions?: RealmDecision[] | null;
@@ -875,6 +881,7 @@ export default function CreatorLibraryPage() {
             <button type="button" className="is-primary" onClick={() => audioInputRef.current?.click()} disabled={isUploadingSongs}>+ Add Music</button>
           </div>
         </header>
+        <CatalogArtistReview tracks={filteredTracks} worlds={releases} onListen={playLibraryTrack} onSaved={refetch} onManage={track=>{setPresenceTrackId(track.id);const panel=document.getElementById("publishing-tools") as HTMLDetailsElement|null;if(panel)panel.open=true;}}/>
         <details className="creator-library-organize" id="publishing-tools"><summary>Publishing · Public Presence &amp; Worlds</summary>
           <PublicCurationReview onManage={(id,action)=>{const track=tracks.find(t=>t.id===id);if(!track)return;if(action==="catalog"){setVaultQueue([id]);setVaultIndex(0);}else if(action==="placement"){setSearch(track.title);requestAnimationFrame(()=>{const button=document.getElementById(`repair-${id}`);let parent=button?.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement;}button?.scrollIntoView({block:'center'});button?.focus();});}else{openOrganizer(track);}}} onClearFocus={()=>setPresenceTrackId(null)} focusTrackId={presenceTrackId} tracks={tracks} worlds={releases} onSaved={refetch}/>
         </details>
@@ -1186,7 +1193,7 @@ export default function CreatorLibraryPage() {
                     <span className={`creator-library-publish-state is-${track.publishingState}`}>
                       {track.visibility==='private'||['vault','test'].includes(track.catalogTreatment||'')||track.status==='archived'?'Private / excluded':presenceIssues(track,release??undefined).length?'Needs attention':'Recording eligible · verify identity'}
                     </span>
-
+                    <ArtistPresentationControl record={track} onSaved={refetch}/>
                   </div>
                   <div className="creator-library-row-actions">                    {(track.audioUrl || track.previewAudioUrl) && (
                       <button
