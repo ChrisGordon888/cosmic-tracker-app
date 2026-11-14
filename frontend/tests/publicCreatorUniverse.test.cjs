@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),ts=require('typescript'),React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
-let directRender=false,played=null;
-function load(file){const m={exports:{}};const code=ts.transpileModule(fs.readFileSync(`src/${file}`,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;vm.runInNewContext(`(function(require,module,exports){${code}})`)(n=>n==='react'&&directRender?{...React,useEffect:()=>{},useMemo:fn=>fn(),useState:initial=>[initial,()=>{}]}:n==='next/dynamic'?(()=>()=>null):n==='@/components/intelligence/ImpossibleEnvironment'?{__esModule:true,default:()=>React.createElement('div',{className:'impossible-installation'})}:n==='@/lib/publicArtistScene'?load('lib/publicArtistScene.ts'):n==='./universeLayout'?load('lib/universeLayout.ts'):n==='./musicRegistry'?load('lib/musicRegistry.ts'):n==='./publicCreatorUniverse'?load('lib/publicCreatorUniverse.ts'):n==='next/link'?(({children,...props})=>React.createElement('a',props,children)):n==='@/hooks/useMusicPlayer'?{useMusicPlayer:()=>({playOrToggleTrack:(...args)=>{played=args;},currentTrack:null,isPlaying:false})}:n==='@/lib/publicCreatorUniverse'?load('lib/publicCreatorUniverse.ts'):n==='@/lib/playerRealm'||n==='./playerRealm'?load('lib/playerRealm.ts'):n==='./ArtistStage'?load('components/artists/ArtistStage.tsx'):n==='@/lib/orbitStageGeometry'?load('lib/orbitStageGeometry.ts'):n==='./realmTheme'?load('lib/realmTheme.ts'):require(n),m,m.exports);return m.exports;}
+let directRender=false,played=null,failedArtwork=null;
+function load(file){const m={exports:{}};const code=ts.transpileModule(fs.readFileSync(`src/${file}`,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;vm.runInNewContext(`(function(require,module,exports){${code}})`)(n=>n==='react'&&directRender?{...React,useEffect:()=>{},useMemo:fn=>fn(),useState:initial=>[failedArtwork??initial,value=>{failedArtwork=value;}]}:n==='next/dynamic'?(()=>()=>null):n==='@/components/intelligence/ImpossibleEnvironment'?{__esModule:true,default:()=>React.createElement('div',{className:'impossible-installation'})}:n==='@/lib/publicArtistScene'?load('lib/publicArtistScene.ts'):n==='./universeLayout'?load('lib/universeLayout.ts'):n==='./musicRegistry'?load('lib/musicRegistry.ts'):n==='./publicCreatorUniverse'?load('lib/publicCreatorUniverse.ts'):n==='next/link'?(({children,...props})=>React.createElement('a',props,children)):n==='@/hooks/useMusicPlayer'?{useMusicPlayer:()=>({playOrToggleTrack:(...args)=>{played=args;},currentTrack:null,isPlaying:false})}:n==='@/lib/publicCreatorUniverse'?load('lib/publicCreatorUniverse.ts'):n==='@/lib/playerRealm'||n==='./playerRealm'?load('lib/playerRealm.ts'):n==='./ArtistStage'?load('components/artists/ArtistStage.tsx'):n==='@/lib/orbitStageGeometry'?load('lib/orbitStageGeometry.ts'):n==='./realmTheme'?load('lib/realmTheme.ts'):require(n),m,m.exports);return m.exports;}
 const {artistQueue,atlasSongs}=load('lib/publicCreatorUniverse.ts'),Atlas=load('components/artists/ArtistAtlas.tsx').default;
 const artist={id:'creator',name:'Fictional artist',worlds:[{id:'world',title:'First World',href:'/releases/first?world=world'}],tracks:[{id:'song',title:'A song',worldId:'world',realmId:0,audioUrl:'https://example.invalid/audio.mp3'},{id:'locked',title:'Member song',worldId:null,realmId:null,audioUrl:null}]};
 test('adapter reuses shared release identity, actual Realm and only allowed audio',()=>{const queue=artistQueue(artist);assert.equal(queue.length,1);assert.equal(queue[0].id,'release-song');assert.equal(queue[0].realmId,0);assert.equal(queue[0].releaseWorldId,'world');assert.equal(queue[0].artist,artist.name);});
@@ -85,4 +85,16 @@ test('same-origin recording references reach the shared queue unchanged',()=>{
  const source='/music/realms/55/Glory-n-Power.mp3';
  const queue=artistQueue({...artist,tracks:[{...artist.tracks[0],realmId:55,audioUrl:source},artist.tracks[1]]});
  assert.equal(queue.length,1);assert.equal(queue[0].trackUrl,source);assert.equal(queue[0].realmId,55);
+});
+
+test('World artwork errors settle to an intentional fallback and a new source can render',()=>{
+ directRender=true;failedArtwork=null;
+ try {
+  const Card=load('components/artists/ArtistWorldCard.tsx').default;
+  const world={...artist.worlds[0],artwork:'/glory-and-command.png'};
+  let tree=Card({artist,world});assert.equal(tree.props.children[0].type,'img');
+  tree.props.children[0].props.onError();tree=Card({artist,world});
+  assert.equal(tree.props.children[0].props['aria-label'],'World artwork unavailable');
+  assert.equal(Card({artist,world:{...world,artwork:'/replacement.png'}}).props.children[0].type,'img');
+ } finally {directRender=false;failedArtwork=null;}
 });

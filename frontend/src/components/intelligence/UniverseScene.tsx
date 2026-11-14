@@ -160,7 +160,7 @@ export default function UniverseScene(props: Props) {
             const rect = renderer.domElement.getBoundingClientRect(); pointer.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1); camera.updateMatrixWorld(); scene.updateMatrixWorld(true); ray.setFromCamera(pointer, camera);
             const record = ray.intersectObjects([...nodes.values()].map(n => n.group), true).find(h => h.object.userData.trackId);
             if (record) { if (!current.current.presentation?.unavailableIds?.includes(record.object.userData.trackId)) current.current.onSelect(record.object.userData.trackId); return; }
-            const realmHit=ray.intersectObjects([...realmSpheres.values()])[0];if(realmHit){current.current.onRealm?.(realmHit.object.userData.realmId);return;}
+            const realmHit=ray.intersectObjects([...realmSpheres.values()], false)[0];if(realmHit){current.current.onRealm?.(realmHit.object.userData.realmId);return;}
             const path = ray.intersectObjects(paths.map(p => p.hit))[0]; if (path) current.current.onPath?.(...path.object.userData.path as [string, string]);
         };
         const lost = (e: Event) => { e.preventDefault(); current.current.onFailure(); };
@@ -193,7 +193,7 @@ export default function UniverseScene(props: Props) {
             if(!reduced)ambientTime+=elapsed;
             if(artistCore){artistCore.rotation.y=ambientTime*.000035;artistCore.position.y=Math.sin(ambientTime*.00045)*.22;if(artistHalo){artistHalo.rotation.z=ambientTime*.00009;artistHalo.rotation.x=.8+Math.sin(ambientTime*.0003)*.18;}artistCore.material.emissiveIntensity=.2;}
             if(artistLabel)placeArtistLabel();
-            function placeArtistLabel(){const point=new THREE.Vector3(0,-3.5+(artistCore?.position.y??0),0).project(camera);artistLabel!.style.transform=`translate(-50%,-50%) translate(${(point.x*.5+.5)*element.clientWidth}px,${(-point.y*.5+.5)*element.clientHeight}px)`;artistLabel!.style.visibility=point.z>1?'hidden':'visible';}
+            function placeArtistLabel(){const point=new THREE.Vector3(0,(current.current.structure ? -4.4 : -3.5)+(artistCore?.position.y??0),0).project(camera);artistLabel!.style.transform=`translate(-50%,-50%) translate(${(point.x*.5+.5)*element.clientWidth}px,${(-point.y*.5+.5)*element.clientHeight}px)`;artistLabel!.style.visibility=point.z>1?'hidden':'visible';}
             const related = new Set(universe.focusIds);
             nodes.forEach((n, id) => {
                 const active = (focused || Boolean(current.current.presentation) || Boolean(current.current.structure)) && id === selectedId, near = related.has(id), wide = universe.scale === 'universe';
