@@ -5,7 +5,7 @@ test('Only canonical static Realm audio paths and stable HTTPS references are ac
  for(const realm of [0,44,55,101,202,303])assert.equal(s(`/music/realms/${realm}/Glory-n-Power.mp3`).kind,'same-origin');
  assert.equal(s('https://example.invalid/song.mp3').kind,'https');
  assert.equal(s('').kind,'missing');
- for(const url of ['/api/upload','/creator/private.mp3','/music/realms/55/../private.mp3','/music/realms/55/%2e%2e.mp3','/music/realms/55/%2fsecret.mp3','//evil.invalid/a.mp3','C:\\private.mp3','file:///tmp/private.mp3','/music/realms/999/a.mp3','/music/realms/55/a.mp3?token=x','https://user:pass@example.invalid/a','https://example.invalid/a?X-Amz-Signature=x','https://example.invalid/a?redirect=https://evil.invalid','http://example.invalid/a','javascript:alert(1)'])assert.equal(s(url).url,null,url);
+ for(const url of ['/api/upload','https://example.invalid/api/upload','https://example.invalid/creator/private.mp3','/creator/private.mp3','/music/realms/55/../private.mp3','/music/realms/55/%2e%2e.mp3','/music/realms/55/%2fsecret.mp3','//evil.invalid/a.mp3','C:\\private.mp3','file:///tmp/private.mp3','/music/realms/999/a.mp3','/music/realms/55/a.mp3?token=x','https://user:pass@example.invalid/a','https://example.invalid/a?X-Amz-Signature=x','https://example.invalid/a?redirect=https://evil.invalid','http://example.invalid/a','javascript:alert(1)'])assert.equal(s(url).url,null,url);
 });
 test('Projection preserves relative queue reference without granting publication or access',()=>{
  const t={_id:'fictional',visibility:'listed',status:'demo',playbackStatus:'playable',audioUrl:'/music/realms/55/Glory-n-Power.mp3',realmId:55};

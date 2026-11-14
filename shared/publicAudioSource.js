@@ -11,7 +11,7 @@ function publicAudioSource(value) {
     const url=new URL(source);
     if(url.protocol!=='https:' || url.username || url.password) return {kind:'invalid',url:null};
     // Query-bearing sources may carry authorization, expiry or redirects. They require separate review.
-    if(url.search || url.hash) return {kind:'unsupported',url:null};
+    if(/^\/(?:api|admin|creator|auth)(?:\/|$)/i.test(url.pathname) || url.search || url.hash) return {kind:'unsupported',url:null};
     return {kind:'https',url:url.href};
   } catch {return {kind:'invalid',url:null};}
 }
