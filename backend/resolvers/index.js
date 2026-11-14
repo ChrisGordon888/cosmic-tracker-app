@@ -659,11 +659,11 @@ async function evaluateReleasePublishingReadiness(releaseWorld, userId) {
             completedChecks.push(`TRACK_AUDIO:${track._id}`);
         }
 
-        if (playback === "preview" && !hasPreview && !hasAudio) {
+        if (playback === "preview" && !hasPreview) {
             blockingIssues.push(
                 createReadinessIssue(
                     "TRACK_PREVIEW_REQUIRED",
-                    `${label} is set to preview but has no preview or full audio.`,
+                    `${label} is set to Preview but has no preview audio. Full audio alone does not enable listener previews.`,
                     "blocking",
                     "previewAudioUrl",
                     `/releases/${releaseWorld.slug}/board#tracks`

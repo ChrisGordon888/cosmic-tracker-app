@@ -176,7 +176,7 @@ export default function PublishingReadinessPage() {
         }
 
         const confirmed = window.confirm(
-            `Publish ${release.title}? This will make the release, creator profile, and connected cover publicly available.`
+            `${release.visibility === "public" && release.status === "draft" ? "Activate" : "Publish"} ${release.title}? This sets the World to Active and Public and makes the creator profile and connected cover public. Private recordings and editorial placements stay unchanged. Public audio eligibility still applies.`
         );
 
         if (!confirmed) return;
@@ -440,6 +440,14 @@ export default function PublishingReadinessPage() {
                                             {restoreState.loading ? "Restoring…" : "Restore release"}
                                         </button>
                                     ) : null}
+                                    {release?.visibility === "public" && release.status === "draft" && (
+                                        <div>
+                                            <p>This World is publicly accessible but its lifecycle is Draft. Artist Universe requires Active or Released. Activation does not approve recording audio or grant Nexus placement.</p>
+                                            <button type="button" disabled={!readiness.ready || mutating} onClick={() => void handlePublish()} className="rounded-full border border-[#DCBA5C]/30 px-5 py-3 disabled:opacity-40">
+                                                {publishState.loading ? "Activating…" : "Activate for Artist Universe"}
+                                            </button>
+                                        </div>
+                                    )}
                                     {release?.visibility === "public" ? (
                                         <button
                                             type="button"

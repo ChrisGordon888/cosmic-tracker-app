@@ -43,3 +43,16 @@ test('fresh public reads reflect publication and revocation without duplicate re
  song.visibility='private';assert.equal((await api.get(A)).tracks.some(t=>t.id===song._id),false);
  assert.equal(f.rows.ReleaseWorld[0].status,'released');assert.equal(f.rows.ReleaseTrack.length,9);
 });
+
+test('Historical public restoration is not runtime provenance; Draft remains excluded until activation',()=>{
+ const {worldDocument}=require('../lib/curatedWorldMigration');
+ const {publishedWorld}=require('../lib/publicCreatorUniverse');
+ const historical=worldDocument({status:'ready',publicRestoration:true,candidate:{title:'Historical fixture',id:'historical-fixture',description:'',story:'',artworkUrl:'/fixture.png'}},A,P,new Date());
+ assert.equal(historical.visibility,'public');assert.equal(historical.status,'draft');
+ assert.equal(publishedWorld(historical),false);
+ assert.equal(publishedWorld({...historical,title:'New Draft'}),false);
+ for(const status of ['active','released'])assert.equal(publishedWorld({...historical,status}),true);
+ for(const visibility of ['private','unlisted'])assert.equal(publishedWorld({...historical,status:'active',visibility}),false);
+ assert.equal(eligibleTrack({visibility:'listed',status:'demo',playbackStatus:'playable',showInNexus:false},new Set()),true);
+ assert.equal(eligibleTrack({visibility:'private',status:'demo',playbackStatus:'playable'},new Set()),false);
+});

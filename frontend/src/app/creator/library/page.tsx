@@ -876,7 +876,7 @@ export default function CreatorLibraryPage() {
           </div>
         </header>
         <details className="creator-library-organize" id="publishing-tools"><summary>Publishing · Public Presence &amp; Worlds</summary>
-          <PublicCurationReview onClearFocus={()=>setPresenceTrackId(null)} focusTrackId={presenceTrackId} tracks={tracks} worlds={releases} onSaved={refetch}/>
+          <PublicCurationReview onManage={(id,action)=>{const track=tracks.find(t=>t.id===id);if(!track)return;if(action==="catalog"){setVaultQueue([id]);setVaultIndex(0);}else if(action==="placement"){setSearch(track.title);requestAnimationFrame(()=>{const button=document.getElementById(`repair-${id}`);let parent=button?.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement;}button?.scrollIntoView({block:'center'});button?.focus();});}else{openOrganizer(track);}}} onClearFocus={()=>setPresenceTrackId(null)} focusTrackId={presenceTrackId} tracks={tracks} worlds={releases} onSaved={refetch}/>
         </details>
         <details className="creator-library-organize" id="organize">
           <summary>Advanced Tools · rights, cleanup &amp; Intelligence</summary>
@@ -1215,7 +1215,7 @@ export default function CreatorLibraryPage() {
                     {release ? (
                       <Link className="is-primary" href={`/releases/${release.slug}/board?track=${encodeURIComponent(track.id)}`}>Open Workshop</Link>
                     ) : track.releaseWorldId ? (
-                      <button type="button" disabled={loading || !!error || busyTrackId === track.id} onClick={async () => {
+                      <button id={`repair-${track.id}`} type="button" disabled={loading || !!error || busyTrackId === track.id} onClick={async () => {
                         if (!window.confirm('Repair this broken project link as standalone? The server will verify that no owned Release World exists. Only the invalid project reference will be cleared.')) return;
                         setBusyTrackId(track.id);
                         try {
