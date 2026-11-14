@@ -1,3 +1,4 @@
+const {publicImageSource}=require('./publicImageSource');
 const {publicAudioSource}=require('../../shared/publicAudioSource');
 const {ownerEligibility}=require('./realmEditorial');
 const {publicCatalogFilter}=require('./trackVault');
@@ -41,7 +42,7 @@ function createPublicCreatorUniverse({CreativeProfile,User,ReleaseWorld,ReleaseT
   const worldIds=new Set(eligibleWorlds.map(w=>id(w._id)));
   const worlds=eligibleWorlds.filter(w=>w.artistUniverseIncluded!==false);
   const visibleWorldIds=new Set(worlds.map(w=>id(w._id)));
-  const image=assetId=>https(assets.find(a=>id(a._id)===id(assetId)&&worldIds.has(id(a.releaseWorldId)))?.url);
+  const image=assetId=>publicImageSource(assets.find(a=>id(a._id)===id(assetId)&&worldIds.has(id(a.releaseWorldId)))?.url);
   const tracks=trackRows.filter(t=>id(t.ownerId)===id(ownerId)&&eligibleTrack(t,worldIds)).map(t=>{const projected=trackProjection(t);return {...projected,worldId:visibleWorldIds.has(projected.worldId)?projected.worldId:null};});
   const trackIds=new Set(tracks.map(t=>t.id));
   // Commerce belongs to the configured studio operator, not every artist with a public page.
@@ -49,7 +50,7 @@ function createPublicCreatorUniverse({CreativeProfile,User,ReleaseWorld,ReleaseT
   const offers=commercial?offerRows.flatMap(o=>{try{const publicOffer=commerce.publicOffering(o,providers.find(p=>p.type===o.provider));return [{title:publicOffer.title,href:`/shop/${encodeURIComponent(publicOffer.slug)}`}];}catch{return [];}}):[];
   return {id:id(ownerId),name:profile.artistName,tagline:profile.tagline||'',bio:profile.bio||'',avatarUrl:image(profile.avatarAssetId),heroUrl:image(profile.heroAssetId),
    featuredWorldId:visibleWorldIds.has(id(profile.featuredReleaseWorldId))?id(profile.featuredReleaseWorldId):null,
-   worlds:worlds.map(w=>({id:id(w._id),title:w.title,slug:w.slug,releaseType:w.releaseType,summary:w.oneLineSummary||'',artwork:w.coverAssetId?image(w.coverAssetId):https(w.coverArtUrl),href:`/releases/${encodeURIComponent(w.slug)}?world=${w._id}`})),tracks,
+   worlds:worlds.map(w=>({id:id(w._id),title:w.title,slug:w.slug,releaseType:w.releaseType,summary:w.oneLineSummary||'',artwork:(w.coverAssetId?image(w.coverAssetId):null)||publicImageSource(w.coverArtUrl),href:`/releases/${encodeURIComponent(w.slug)}?world=${w._id}`})),tracks,
    media:commercial?mediaRows.filter(m=>(!m.worldId||visibleWorldIds.has(id(m.worldId)))&&(!m.trackId||trackIds.has(id(m.trackId)))).map(m=>({id:id(m._id),title:m.title,description:m.description||'',url:https(m.url),thumbnail:https(m.thumbnail),topic:m.topic||''})).filter(m=>m.url):[],offers};
  }
  return {get,href};

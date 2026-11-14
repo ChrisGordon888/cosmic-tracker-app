@@ -65,3 +65,12 @@ test('Presentation preferences default on; exclusions remove every artist track 
  result=await f.api().get(A);assert.equal(result.worlds.length,0);assert.equal(result.featuredWorldId,null);assert.equal(result.tracks.find(t=>t.id==='song').worldId,null);
  f.rows.ReleaseWorld[0].visibility='private';result=await f.api().get(A);assert.equal(result.tracks.some(t=>t.id==='song'),false);
 });
+
+test('World raster artwork survives song exclusion and stale asset reference',async()=>{
+ const f=fixture();f.rows.ReleaseWorld[0].coverArtUrl='/glory-and-command.png';f.rows.ReleaseWorld[0].coverAssetId='missing';
+ let result=await f.api().get(A);assert.equal(result.worlds[0].artwork,'/glory-and-command.png');
+ f.rows.ReleaseTrack[0].artistUniverseIncluded=false;result=await f.api().get(A);assert.equal(result.worlds[0].artwork,'/glory-and-command.png');
+ const {publicImageSource:image}=require('../lib/publicImageSource');
+ for(const source of ['/api/image.png','/images/../private.png','/images/%2e%2e/a.png','//evil/a.png','/active.svg'])assert.equal(image(source),null);
+ assert.equal(image('/images/music/collections/cover.jpg'),'/images/music/collections/cover.jpg');
+});
