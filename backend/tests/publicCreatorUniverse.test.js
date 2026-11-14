@@ -10,7 +10,7 @@ function fixture(){
  rows.ReleaseTrack=[song,{...song,_id:'other',ownerId:B},{...song,_id:'private',visibility:'private'},{...song,_id:'vault',catalogTreatment:'vault'},{...song,_id:'draft-parent',releaseWorldId:'draft'},{...song,_id:'orphan',releaseWorldId:'missing'},{...song,_id:'future',unlockDate:'2099-01-01'},{...song,_id:'preview',playbackStatus:'preview',previewAudioUrl:'https://example.invalid/preview.mp3'},{...song,_id:'member',accessTier:'signup'}];
  return {rows,api:()=>createPublicCreatorUniverse(Object.fromEntries(Object.entries(rows).map(([key,value])=>[key,model(value)])))};
 }
-test('public retrieval isolates owners, excludes unpublished/protected data and returns an explicit DTO',async()=>{const {api}=fixture();const result=await api().get(A);assert.deepEqual(result.tracks.map(t=>t.id),['song','preview','member']);assert.deepEqual(result.worlds.map(w=>w.id),[W]);assert.equal(result.avatarUrl,null);assert.equal(result.tracks[0].realmId,0);assert.equal(result.tracks[1].audioUrl,'https://example.invalid/preview.mp3');assert.equal(result.tracks[2].audioUrl,null);assert.doesNotMatch(JSON.stringify(result),/SECRET|rightsInfo|creatorContext|private-art/);assert.equal(result.worlds[0].href,`/releases/published?world=${W}`);});
+test('public retrieval isolates owners, excludes unpublished/protected data and returns an explicit DTO',async()=>{const {api}=fixture();const result=await api().get(A);assert.deepEqual(result.tracks.map(t=>t.id),['song','preview']);assert.deepEqual(result.worlds.map(w=>w.id),[W]);assert.equal(result.avatarUrl,null);assert.equal(result.tracks[0].realmId,0);assert.equal(result.tracks[1].audioUrl,'https://example.invalid/preview.mp3');assert.equal(result.tracks.some(t=>t.id==='member'),false);assert.doesNotMatch(JSON.stringify(result),/SECRET|rightsInfo|creatorContext|private-art/);assert.equal(result.worlds[0].href,`/releases/published?world=${W}`);});
 test('unpublished identities, suspended creators and invalid IDs are unavailable; empty creators work',async()=>{const f=fixture();assert.equal(await f.api().get('not-an-id'),null);f.rows.CreativeProfile[0].isPublic=false;assert.equal(await f.api().get(A),null);f.rows.CreativeProfile[0].isPublic=true;f.rows.User[0].creatorStatus='suspended';assert.equal(await f.api().get(A),null);const empty=await f.api().get(B);assert.equal(empty.name,'Artist B');assert.deepEqual(empty.tracks,[]);});
 test('locked, future, archived and orphaned songs never enter the Atlas',()=>{const base={visibility:'public',status:'released',playbackStatus:'playable'};for(const patch of [{playbackStatus:'locked'},{playbackStatus:'coming-soon'},{status:'archived'},{dropDate:'2099-01-01'},{releaseWorldId:'unknown'},{visibility:'private'},{catalogTreatment:'test'}])assert.equal(eligibleTrack({...base,...patch},new Set()),false);assert.equal(eligibleTrack(base,new Set()),true);assert.equal(trackProjection({...base,audioUrl:'javascript:alert(1)'}).audioUrl,null);});
 test('public links require eligible owner and public identity',async()=>{const f=fixture();assert.equal(await f.api().href({ownerId:A,creativeProfileId:P}),`/artists/${A}`);f.rows.CreativeProfile[0].isPublic=false;assert.equal(await f.api().href({ownerId:A,creativeProfileId:P}),null);});
@@ -55,4 +55,13 @@ test('Historical public restoration is not runtime provenance; Draft remains exc
  for(const visibility of ['private','unlisted'])assert.equal(publishedWorld({...historical,status:'active',visibility}),false);
  assert.equal(eligibleTrack({visibility:'listed',status:'demo',playbackStatus:'playable',showInNexus:false},new Set()),true);
  assert.equal(eligibleTrack({visibility:'private',status:'demo',playbackStatus:'playable'},new Set()),false);
+});
+
+test('Presentation preferences default on; exclusions remove every artist track and hidden World reference',async()=>{
+ const f=fixture();let result=await f.api().get(A);assert.ok(result.tracks.some(t=>t.id==='song'));
+ f.rows.ReleaseTrack[0].artistUniverseIncluded=false;
+ result=await f.api().get(A);assert.equal(result.tracks.some(t=>t.id==='song'),false);
+ f.rows.ReleaseTrack[0].artistUniverseIncluded=true;f.rows.ReleaseWorld[0].artistUniverseIncluded=false;
+ result=await f.api().get(A);assert.equal(result.worlds.length,0);assert.equal(result.featuredWorldId,null);assert.equal(result.tracks.find(t=>t.id==='song').worldId,null);
+ f.rows.ReleaseWorld[0].visibility='private';result=await f.api().get(A);assert.equal(result.tracks.some(t=>t.id==='song'),false);
 });

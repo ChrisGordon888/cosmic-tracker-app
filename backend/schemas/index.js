@@ -212,6 +212,7 @@ const typeDefs = gql`
   }
 
   type ReleaseWorld {
+    artistUniverseIncluded: Boolean
     publicCreatorHref: String
     publicCanon: Boolean
     id: ID!
@@ -373,6 +374,7 @@ const typeDefs = gql`
   type HypothesisFeedback { statement: String history: [HypothesisResponseEvent!]  id: ID! hypothesisKey: String! subjectType: String! subjectId: ID! hypothesisType: String! engineVersion: String! evidenceHash: String! response: HypothesisResponse! note: String createdAt: String! updatedAt: String! }
   input HypothesisFeedbackInput { statement: String  subjectType: String! subjectId: ID! hypothesisType: String! engineVersion: String! evidenceHash: String! response: HypothesisResponse note: String }
   type ReleaseTrack {
+    artistUniverseIncluded: Boolean
     publicCreatorHref: String
     lyrics: SongLyrics
     lyricsUpdatedAt: String
@@ -1028,6 +1030,8 @@ const typeDefs = gql`
 
     createReleaseTrack(input: ReleaseTrackInput!): ReleaseTrack!
     setTrackCreativeSignal(id: ID!, signal: String!, enabled: Boolean!): ReleaseTrack!
+    setTrackArtistPresentation(id: ID!, included: Boolean!, expectedUpdatedAt: String!): ReleaseTrack!
+    setWorldArtistPresentation(id: ID!, included: Boolean!, expectedUpdatedAt: String!): ReleaseWorld!
     updateReleaseTrack(id: ID!, input: UpdateReleaseTrackInput!): ReleaseTrack!
     deleteCatalogTrack(trackId: ID!): ReleaseTrack!
     attachTrackToReleaseWorld(trackId: ID!, releaseWorldId: ID!): ReleaseTrack!

@@ -1,3 +1,4 @@
+const {setArtistPresentation}=require('../lib/artistPresentation');
 const collaborationConsent = require('../lib/collaborationConsent');
 const EDITORIAL_READ_ONLY = Symbol('editorial-read-only');
 const realmEditorial = require('../lib/realmEditorial');
@@ -1559,7 +1560,7 @@ const publicCreatorUniverse = require('../lib/publicCreatorUniverse').createPubl
 const intelligenceResolvers = require('../lib/intelligenceResolvers')(requireCreator);
 module.exports = {
     CreativeProfile: { publicUniverseHref: profile => profile.isPublic ? publicCreatorUniverse.href({ownerId:profile.ownerId,creativeProfileId:profile._id||profile.id}) : null },
-    ReleaseWorld: { publicCreatorHref: world => publicCreatorUniverse.href(world) },
+    ReleaseWorld: { artistUniverseIncluded: (world,_,{user}) => user?.id && String(user.id)===String(world.ownerId) ? world.artistUniverseIncluded : null, publicCreatorHref: world => publicCreatorUniverse.href(world) },
     AudioFeatureProfile: { generatedAt: profile => new Date(profile.generatedAt).toISOString() },
     HypothesisResponseEvent: { at: event => new Date(event.at).toISOString() },
     SongLyrics: { updatedAt: lyrics => lyrics.updatedAt ? new Date(lyrics.updatedAt).toISOString() : null },
@@ -1573,6 +1574,7 @@ module.exports = {
     },
     CreativeRealmDecision: { at: event => new Date(event.at).toISOString() },
     ReleaseTrack: {
+        artistUniverseIncluded: (track,_,{user}) => user?.id && String(user.id)===String(track.ownerId) ? track.artistUniverseIncluded : null,
         publicCreatorHref: track => publicCreatorUniverse.href(track),
         lyrics: (track, _, { user }) => user?.id && String(user.id) === String(track.ownerId) ? (track.lyrics || { text: '', status: 'DRAFT' }) : null,
         lyricsUpdatedAt: (track, _, { user }) => user?.id && String(user.id) === String(track.ownerId) && track.lyrics?.updatedAt ? new Date(track.lyrics.updatedAt).toISOString() : null,
@@ -4224,6 +4226,14 @@ module.exports = {
             const track = await ReleaseTrack.findOneAndUpdate({ _id: id, ownerId: user.id }, enabled ? { $addToSet: { creativeSignals: signal } } : { $pull: { creativeSignals: signal } }, { new: true, runValidators: true });
             if (!track) throw new Error('Release track not found.');
             return track;
+        },
+        setTrackArtistPresentation: async (_, {id,included,expectedUpdatedAt}, {user}) => {
+            requireCreator(user);
+            return setArtistPresentation(ReleaseTrack,user.id,id,included,expectedUpdatedAt);
+        },
+        setWorldArtistPresentation: async (_, {id,included,expectedUpdatedAt}, {user}) => {
+            requireCreator(user);
+            return setArtistPresentation(ReleaseWorld,user.id,id,included,expectedUpdatedAt);
         },
         updateReleaseTrack: async (_, { id, input }, { user }) => {
             requireCreator(user);
