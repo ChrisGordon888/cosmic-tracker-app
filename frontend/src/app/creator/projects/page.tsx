@@ -1,5 +1,7 @@
 "use client";
 
+import { projectWorkspaceGroup, projectRealmIds, type ProjectWorkspaceView } from '@/lib/projectWorkspaceView';
+import { REALM_NAMES, type RealmId } from '@/lib/musicRegistry';
 import { publicWorldHref } from '@/lib/releaseSharing';
 import { activeCreatorProjects } from "@/lib/creatorNavigation";
 
@@ -11,6 +13,7 @@ import { signIn, useSession } from "next-auth/react";
 import { FormEvent, useMemo, useState } from "react";
 import "@/styles/creatorProjects.css";
 
+const PROJECT_REALMS = gql`query CreatorProjectRealms { myCatalogTracks { id releaseWorldId realmId } }`;
 const MY_CREATIVE_PROFILES = gql`
   query MyCreativeProfiles {
     myCreativeProfiles {
@@ -287,6 +290,8 @@ function getProjectTypeCopy(world: ReleaseWorld) {
 
 export default function CreatorProjectsPage() {
   const { status } = useSession();
+  const [projectView, setProjectView] = useState<ProjectWorkspaceView>('active');
+  const projectRealms = useQuery(PROJECT_REALMS, {skip: status !== 'authenticated'});
   const [form, setForm] = useState<NewProjectForm>(initialForm);
   const [formMessage, setFormMessage] = useState("");
   const [droppingWorldId, setDroppingWorldId] = useState<string | null>(null);
@@ -316,6 +321,7 @@ export default function CreatorProjectsPage() {
 
   const releaseWorlds: ReleaseWorld[] = data?.myReleaseWorlds ?? [];
   const activeWorlds = activeCreatorProjects(releaseWorlds);
+  const visibleWorlds = activeWorlds.filter(world=>projectView==='all'||projectWorkspaceGroup(world)===projectView);
   const archivedWorlds = releaseWorlds.filter(world => world.status === "archived");
   const creativeProfiles: CreativeProfile[] = profileData?.myCreativeProfiles ?? [];
 
@@ -682,9 +688,16 @@ export default function CreatorProjectsPage() {
           </section>
         )}
 
-        {status === "authenticated" && !error && activeWorlds.length > 0 && (
+        {status === 'authenticated' && !error && activeWorlds.length > 0 && <section aria-label="Project views" className="creator-projects-card">
+          <div className="creator-projects-release-card-actions">
+            {([{id:'active',label:'Active Releases'},{id:'drafts',label:'Drafts & Singles'},{id:'all',label:'All current projects'}] as const).map(view=><button type="button" key={view.id} className="creator-projects-secondary-button" aria-pressed={projectView===view.id} onClick={()=>setProjectView(view.id)}>{view.label} ({activeWorlds.filter(world=>view.id==='all'||projectWorkspaceGroup(world)===view.id).length})</button>)}
+          </div>
+          <p>Grouped by current visibility and lifecycle. Drafts remain accessible; these views do not change any project.</p>
+          {visibleWorlds.length===0&&<p>No projects in this view. Choose Drafts &amp; Singles or create a project above.</p>}
+        </section>}
+        {status === "authenticated" && !error && visibleWorlds.length > 0 && (
           <section className="creator-projects-grid">
-            {[...activeWorlds].sort((a,b)=>Number(b.publicCanon===true)-Number(a.publicCanon===true)).map((world) => {
+            {[...visibleWorlds].sort((a,b)=>Number(b.publicCanon===true)-Number(a.publicCanon===true)).map((world) => {
               const readiness = getReadinessScore(world);
               const featuredClassName = world.isFeatured ? " is-featured" : "";
 
@@ -694,7 +707,7 @@ export default function CreatorProjectsPage() {
                   key={world.id}
                 >
                   <div className="creator-projects-release-card-topline">
-                    <span>{world.publicCanon===true ? "Canon World" : "Other / hidden project"} · {getProjectTypeCopy(world)}</span>
+                    <span>{world.publicCanon===true ? "Canon World" : "Release project"} · {getProjectTypeCopy(world)}</span>
                     {world.isFeatured && <span>Your featured project</span>}
                   </div>
 
@@ -724,9 +737,10 @@ export default function CreatorProjectsPage() {
                     <Link href={`/releases/${world.slug}/board`} className="creator-projects-primary-button">Open Workshop</Link>
                     {world.visibility === "public" && <Link href={publicWorldHref(world.slug, world.id)} className="creator-projects-secondary-button">View Portal</Link>}
                   </div>
-                  <ArtistPresentationControl kind="world" record={world} onSaved={refetch}/><ProjectCanonControl world={world} onSaved={refetch} />
+                  <p>Realm: {projectRealms.error?'Unavailable — retry by refreshing':projectRealms.loading?'Loading…':projectRealmIds(projectRealms.data?.myCatalogTracks??[],world.id).map(id=>id===null?'Unassigned':REALM_NAMES[id as RealmId]??`Realm ${id}`).join(' · ')||'Unassigned'} · Artist Page: {world.artistUniverseIncluded===false?'Excluded':'Included'}</p>
                   <details className="creator-project-details">
-                    <summary>Project details &amp; publishing</summary>
+                    <summary>Manage presentation &amp; publishing</summary>
+                    <ArtistPresentationControl kind="world" record={world} onSaved={refetch}/><ProjectCanonControl world={world} onSaved={refetch} />
                     <p className="creator-projects-release-card-slug">/{world.slug}</p>
                     {world.visibility !== "public" && <Link href={publicWorldHref(world.slug, world.id)}>Preview Portal</Link>}
                     <Link href="/nexus" className="creator-projects-secondary-button">View Nexus</Link>
