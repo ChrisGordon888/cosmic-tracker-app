@@ -68,8 +68,8 @@ test('World cards play only eligible audio in public sequence without nested nav
  assert.deepEqual(Array.from(artistWorldQueue(fixture,'world'),t=>t.id),['release-early','release-late']);
  const Card=load('components/artists/ArtistWorldCard.tsx').default;
  const html=renderToStaticMarkup(React.createElement(Card,{artist:fixture,world:artist.worlds[0]}));
- assert.match(html,/<article/);assert.match(html,/aria-label="Play First World"/);assert.doesNotMatch(html,/<a\s[^>]*>.*<button/);
- directRender=true;try{const tree=Card({artist:fixture,world:artist.worlds[0]});const body=tree.props.children[1];const actions=body.props.children[3];played=null;actions.props.children[0].props.onClick();assert.equal(played[0].id,'release-early');assert.equal(played[1].length,2);}finally{directRender=false;}
+ assert.match(html,/Tracklist · 2/);assert.doesNotMatch(html,/>private</);assert.match(html,/<article/);assert.match(html,/aria-label="Play First World"/);assert.doesNotMatch(html,/<a\s[^>]*>(?:(?!<\/a>).)*<button/);
+ directRender=true;try{const tree=Card({artist:fixture,world:artist.worlds[0]});const body=tree.props.children[1];const actions=body.props.children[3];played=null;actions.props.children[0].props.onClick();assert.equal(played[0].id,'release-early');assert.equal(played[1].length,2);const details=body.props.children[4];const items=details.props.children[1].props.children;items[1].props.children.props.onClick();assert.equal(played[0].id,'release-late');assert.equal(played[1][0].id,'release-early');}finally{directRender=false;}
 });
 
 test('explicit catalog selection requests focus while shared playback updates only selection',()=>{
