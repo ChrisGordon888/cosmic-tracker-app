@@ -30,3 +30,10 @@ test('Both creator surfaces query shared preference; schema accepts both exact m
  for(const file of ['src/graphql/intelligence.ts','src/app/creator/library/page.tsx','src/app/creator/projects/page.tsx'])assert.match(fs.readFileSync(file,'utf8'),/artistUniverseIncluded/);
  for(const file of ['src/components/intelligence/IntelligenceWorkbench.tsx','src/app/creator/library/page.tsx'])assert.match(fs.readFileSync(file,'utf8'),/ArtistPresentationControl/);
 });
+test('Verified curation state replaces the preference label and exposes a direct resolution',()=>{
+ const Control=component('src/components/creator/ArtistPresentationControl.tsx');
+ const tree=Control({record:{id:'t',title:'Fixture',updatedAt:'date'},presentation:{label:'Needs setup',reason:'Parent World is draft; activate it first.',href:'/creator/releases/fixture/publish'}});
+ const nodes=walk(tree);assert.ok(nodes.some(n=>n.props?.children==='Needs setup'));assert.ok(nodes.some(n=>n.props?.href==='/creator/releases/fixture/publish'));
+ let retries=0;const failed=Control({record:{id:'t',title:'Fixture',updatedAt:'date'},presentation:{label:'Could not verify Artist Page',reason:'Retry',retry:true},onRetry:()=>retries++});
+ walk(failed).find(n=>n.type==='button'&&n.props.children==='Retry').props.onClick();assert.equal(retries,1);
+});

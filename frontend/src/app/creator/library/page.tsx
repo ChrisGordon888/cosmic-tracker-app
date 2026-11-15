@@ -4,8 +4,10 @@ import { publicWorldHref } from '@/lib/releaseSharing';
 import MediaStorageNotice from '@/components/creator/MediaStorageNotice';
 
 import CatalogArtistReview from '@/components/creator/CatalogArtistReview';
+import {artistPageState} from '@/lib/artistPageState';
+import {useArtistPageEvidence} from '@/hooks/useArtistPageEvidence';
 import ArtistPresentationControl from '@/components/creator/ArtistPresentationControl';
-import PublicCurationReview, {presenceIssues} from '@/components/creator/PublicCurationReview';
+import PublicCurationReview from '@/components/creator/PublicCurationReview';
 import CatalogIntelligencePanel from '@/components/creator/CatalogIntelligencePanel';
 import CatalogCleanupActions from '@/components/creator/CatalogCleanupActions';
 import { usePlatformAccess } from '@/context/PlatformAccessProvider';
@@ -363,6 +365,7 @@ function isSupportedAudioFile(file: File) {
 export default function CreatorLibraryPage() {
   const { status } = useSession();
   const { user: creatorIdentity } = usePlatformAccess();
+  const artistPage = useArtistPageEvidence(creatorIdentity?.id);
   const { playOrToggleTrack, currentTrack, isPlaying } = useMusicPlayer();
   const [presenceTrackId,setPresenceTrackId]=useState<string|null>(null);
   const [smartQueue, setSmartQueue] = useState<CatalogTrack[]>([]);
@@ -1190,10 +1193,7 @@ export default function CreatorLibraryPage() {
                     <p>{formatLabel(track.playbackStatus)} · {formatLabel(track.visibility)}</p>
                   </div>
                   <div>
-                    <ArtistPresentationControl record={track} onSaved={refetch}/>
-                    {track.artistUniverseIncluded!==false && <small className={`creator-library-publish-state is-${track.publishingState}`}>
-                      {track.visibility==='private'||['vault','test'].includes(track.catalogTreatment||'')||track.status==='archived'?'Private recording · see Manage':presenceIssues(track,release??undefined).length?'Public requirements unmet · see Manage':'Recording ready · identity requirements apply'}
-                    </small>}
+                    <ArtistPresentationControl record={track} presentation={artistPageState(track,release??undefined,artistPage.evidence)} onRetry={()=>artistPage.refresh()} onResolve={()=>{setPresenceTrackId(track.id);requestAnimationFrame(()=>{const panel=document.getElementById("public-presence") as HTMLDetailsElement|null;let parent=panel?.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement;}if(panel){panel.open=true;panel.scrollIntoView({block:"start"});panel.focus({preventScroll:true});}});}} onSaved={async()=>{await refetch();await artistPage.refresh();}}/>
                   </div>
                   <div className="creator-library-row-actions">                    {(track.audioUrl || track.previewAudioUrl) && (
                       <button
