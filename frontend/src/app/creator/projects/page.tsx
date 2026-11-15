@@ -1,7 +1,7 @@
 "use client";
 
 import { projectWorkspaceGroup, projectRealmIds, type ProjectWorkspaceView } from '@/lib/projectWorkspaceView';
-import { REALM_NAMES, type RealmId } from '@/lib/musicRegistry';
+import { REALM_NAMES, REALM_COLORS, type RealmId } from '@/lib/musicRegistry';
 import { publicWorldHref } from '@/lib/releaseSharing';
 import { activeCreatorProjects } from "@/lib/creatorNavigation";
 
@@ -13,6 +13,8 @@ import { signIn, useSession } from "next-auth/react";
 import { FormEvent, useMemo, useState } from "react";
 import "@/styles/creatorProjects.css";
 
+const ARTIST_FEATURES=gql`query MyArtistFeaturedWorldIds {myArtistFeaturedWorldIds}`;
+const SAVE_ARTIST_FEATURES=gql`mutation SaveArtistFeaturedWorldIds($ids:[ID!]!,$expectedIds:[ID!]!){setMyArtistFeaturedWorldIds(ids:$ids,expectedIds:$expectedIds)}`;
 const PROJECT_PINS=gql`query MyProjectPins {myProjectPins}`;
 const SAVE_PROJECT_PINS=gql`mutation SaveProjectPins($ids:[ID!]!,$expectedIds:[ID!]!){setMyProjectPins(ids:$ids,expectedIds:$expectedIds)}`;
 const PROJECT_REALMS = gql`query CreatorProjectRealms { myCatalogTracks { id releaseWorldId realmId } }`;
@@ -292,6 +294,11 @@ function getProjectTypeCopy(world: ReleaseWorld) {
 
 export default function CreatorProjectsPage() {
   const { status } = useSession();
+  const featuresQuery=useQuery<{myArtistFeaturedWorldIds:string[]}>(ARTIST_FEATURES,{skip:status!=='authenticated',fetchPolicy:'network-only'});
+  const features=featuresQuery.data?.myArtistFeaturedWorldIds??[];
+  const [saveFeatures,{loading:featureSaving}]=useMutation(SAVE_ARTIST_FEATURES);
+  const [featureError,setFeatureError]=useState('');
+  async function changeFeatures(ids:string[]){try{setFeatureError('');await saveFeatures({variables:{ids,expectedIds:features}});await featuresQuery.refetch();}catch{setFeatureError('Could not save featured Worlds. Refresh and check eligibility before retrying.');}}
   const pinsQuery=useQuery<{myProjectPins:string[]}>(PROJECT_PINS,{skip:status!=='authenticated',fetchPolicy:'network-only'});
   const [savePins,{loading:pinSaving}]=useMutation(SAVE_PROJECT_PINS);
   const [pinError,setPinError]=useState(''),[projectSearch,setProjectSearch]=useState('');
@@ -695,6 +702,11 @@ export default function CreatorProjectsPage() {
           </section>
         )}
 
+        {status==='authenticated'&&<details className="creator-projects-card creator-feature-order"><summary>Public featured Worlds · order ({featuresQuery.loading?'Checking…':featuresQuery.error?'Unavailable':features.length})</summary>
+          <p>These selections appear on your Artist Page only while eligible. No automatic publication or Nexus placement.</p>
+          {(featuresQuery.error||featureError)&&<p role="status">{featureError||'Featured selection unavailable.'} <button onClick={()=>void featuresQuery.refetch()}>Refresh</button></p>}
+          <ol>{features.map((id,index)=><li key={id}><span>{releaseWorlds.find(w=>w.id===id)?.title||'Unavailable World'}</span><button disabled={featureSaving||index===0} aria-label={`Move ${releaseWorlds.find(w=>w.id===id)?.title||'World'} earlier`} onClick={()=>{const next=[...features];[next[index-1],next[index]]=[next[index],next[index-1]];void changeFeatures(next);}}>Move earlier</button><button disabled={featureSaving} onClick={()=>void changeFeatures(features.filter(value=>value!==id))}>Unfeature</button></li>)}</ol>
+        </details>}
         {status==='authenticated'&&pins.length>0&&<section className="creator-projects-card" aria-label="Starred project shortcuts"><h2>Your starred work</h2><div className="creator-projects-release-card-actions">{pins.flatMap(id=>{const world=releaseWorlds.find(w=>w.id===id);return world?[<Link key={id} href={`/releases/${world.slug}/board`}>{world.title} →</Link>]:[];})}</div></section>}
         {status === 'authenticated' && !error && releaseWorlds.length > 0 && <section aria-label="Project views" className="creator-projects-card">
           <label>Find a project <input type="search" value={projectSearch} onChange={event=>setProjectSearch(event.target.value)}/></label>
@@ -709,12 +721,14 @@ export default function CreatorProjectsPage() {
           <details open className="creator-project-results"><summary>{visibleWorlds.length} projects · collapse / expand</summary>
           <section aria-label={projectView==='active'?'Active release artwork shelf':'Project workspaces'} className={`creator-projects-grid creator-projects-compact ${projectView==='active'?'creator-projects-art-grid':''}`}>
             {[...visibleWorlds].sort((a,b)=>(pins.includes(a.id)?pins.indexOf(a.id):999)-(pins.includes(b.id)?pins.indexOf(b.id):999)||Number(b.isFeatured)-Number(a.isFeatured)||a.title.localeCompare(b.title)).map((world) => {
+              const realmIds=projectRealmIds(projectRealms.data?.myCatalogTracks??[],world.id);
+              const fallbackColor=realmIds.length===1&&realmIds[0]!==null?REALM_COLORS[realmIds[0] as RealmId]:undefined;
               const readiness = getReadinessScore(world);
               const featuredClassName = world.isFeatured ? " is-featured" : "";
 
               return (
                 <article
-                  className={`creator-projects-card creator-projects-release-card creator-projects-release-card-v2${featuredClassName}`}
+                  className={`creator-projects-card creator-projects-release-card creator-projects-release-card-v2${featuredClassName}${!world.coverArtUrl?.trim()&&!pins.includes(world.id)?" is-compact-title":""}`}
                   key={world.id}
                 >
                   <div className="creator-projects-release-card-topline">
@@ -730,7 +744,7 @@ export default function CreatorProjectsPage() {
                         <img src={world.coverArtUrl} alt={`${world.title} cover art`} />
                       </div>
                     ) : (
-                      <div className="creator-projects-release-card-cover creator-projects-release-card-cover-empty" >
+                      <div className="creator-projects-release-card-cover creator-projects-release-card-cover-empty" style={{borderBottom:`2px solid ${fallbackColor||'#8795b0'}`}}>
                         <span>{world.title}</span>
                       </div>
                     )}
@@ -753,6 +767,7 @@ export default function CreatorProjectsPage() {
                   <p>Realm: {projectRealms.error?'Unavailable — retry by refreshing':projectRealms.loading?'Loading…':projectRealmIds(projectRealms.data?.myCatalogTracks??[],world.id).map(id=>id===null?'Unassigned':REALM_NAMES[id as RealmId]??`Realm ${id}`).join(' · ')||'Unassigned'} · Artist Page: {world.artistUniverseIncluded===false?'Excluded':'Included'}</p>
                   <details className="creator-project-details">
                     <summary>Manage presentation &amp; publishing</summary>
+                    <div className="creator-public-feature-control"><strong>Public Artist Page feature</strong><button type="button" aria-pressed={features.includes(world.id)} disabled={featureSaving||featuresQuery.loading||!!featuresQuery.error||(!features.includes(world.id)&&(world.visibility!=='public'||!['active','released'].includes(world.status)||world.artistUniverseIncluded===false))} onClick={()=>void changeFeatures(features.includes(world.id)?features.filter(id=>id!==world.id):[...features,world.id])}>{features.includes(world.id)?'Unfeature World':'Feature World'}</button><small>Separate from private stars, inclusion, publication and Nexus. Requires an included Public Active/Released World.</small></div>
                     <ArtistPresentationControl kind="world" record={world} onSaved={refetch}/><ProjectCanonControl world={world} onSaved={refetch} />
                     <p className="creator-projects-release-card-slug">/{world.slug}</p>
                     {world.visibility !== "public" && <Link href={publicWorldHref(world.slug, world.id)}>Preview Portal</Link>}

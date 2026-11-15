@@ -1216,3 +1216,16 @@ button.creator-projects-primary-button {
 .creator-projects-compact {align-items:stretch;}
 .creator-projects-compact .creator-projects-release-card-actions {margin-top:auto;}
 .creator-projects-compact button:focus-visible,.creator-project-results summary:focus-visible {outline:2px solid #b8c9ed;outline-offset:3px;}
+
+/* V1.11: important work keeps artwork scale; unstarred title-only work is compact. */
+.creator-projects-shell > section,.creator-feature-order,.creator-project-results {margin-block:22px;}
+.creator-projects-compact .is-compact-title .creator-projects-release-card-cover-empty {aspect-ratio:auto;min-height:72px;padding:12px;}
+.creator-projects-compact .is-compact-title .creator-projects-release-card-cover-empty span {font-size:1.1rem;}
+.creator-projects-compact {align-items:start;}
+.creator-projects-compact .is-compact-title .creator-projects-release-card-summary {display:none;}
+.creator-feature-order li {display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0;}
+.creator-feature-order li > span {flex:1;min-width:140px;overflow-wrap:anywhere;}
+.creator-public-feature-control {display:grid;gap:8px;padding:12px 0;}
+.creator-public-feature-control small {font-size:.75rem;color:#b9c4d6;}
+.creator-feature-order button,.creator-feature-order summary {min-height:44px;}
+.creator-projects-card input[type=search] {max-width:100%;}

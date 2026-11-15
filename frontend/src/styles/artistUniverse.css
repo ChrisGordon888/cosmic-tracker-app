@@ -16,3 +16,23 @@
 .artist-identity.artist-identity-compact{display:block;min-height:0;padding:24px 28px}.artist-identity-compact h1{font-size:clamp(30px,5vw,48px);margin:12px 0}.artist-identity-compact .artist-avatar{float:right;width:64px;height:64px;margin:0 0 12px 20px}.artist-identity-compact .artist-bio{margin:12px 0;line-height:1.6}.artist-identity-compact .artist-tagline{font-size:18px}.artist-identity-compact .artist-pills{padding-bottom:0}.artist-universe #music .artist-catalog{margin-top:28px}.artist-world .artist-pills{flex-wrap:wrap;overflow:visible}.artist-universe button:disabled{opacity:.5;cursor:not-allowed}
 
 .artist-world>img,.artist-world-placeholder{aspect-ratio:1.3}.artist-world-tracklist{margin-top:16px}.artist-world-tracklist summary{cursor:pointer;padding:12px 0;min-height:44px}.artist-world-tracklist ol{list-style:none;padding:0}.artist-world-tracklist button{width:100%;text-align:left;border-radius:12px;margin:4px 0;display:grid;gap:4px;overflow-wrap:anywhere}.artist-world-tracklist small{color:#aab8cc}
+
+/* V1.11: Atlas first; discovery and the complete World catalog stay compact. */
+.artist-catalog > details {margin:16px 0;padding:12px 16px;border:1px solid #b7c6db26;border-radius:16px;}
+.artist-catalog > details > summary,.artist-all-worlds > summary {cursor:pointer;min-height:44px;padding:12px 0;}
+.artist-catalog > details label {display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px;}
+.artist-catalog > details .artist-search {display:flex;margin:8px 0;}
+.artist-catalog select,.artist-all-worlds input {max-width:100%;padding:10px;background:#101927;color:#e2e8f0;border:1px solid #b7c6db44;border-radius:10px;}
+.artist-featured-shelf {display:flex;gap:16px;overflow-x:auto;padding:8px 0 16px;scroll-snap-type:x proximity;}
+.artist-featured-shelf > .artist-world {flex:0 0 clamp(220px,26vw,300px);scroll-snap-align:start;min-width:0;}
+.artist-world-placeholder {font-size:clamp(18px,2.4vw,28px);line-height:1.3;padding:20px;text-align:center;overflow-wrap:anywhere;letter-spacing:-.02em;}
+.artist-all-worlds {margin-top:24px;border-top:1px solid #b7c6db26;padding-top:12px;}
+.artist-worlds-compact .artist-world > img,.artist-worlds-compact .artist-world-placeholder {aspect-ratio:2;}
+.artist-worlds-compact .artist-world > div:last-child {padding:14px;}
+.artist-worlds-compact h3 {font-size:1.1rem;overflow-wrap:anywhere;}
+.artist-worlds-compact .artist-world p {font-size:.8rem;}
+.artist-worlds-compact {align-items:start;}
+.artist-all-worlds label {display:block;margin:12px 0;}
+.artist-all-worlds input {display:block;width:100%;margin-top:8px;}
+@media(max-width:600px){.artist-featured-shelf > .artist-world{flex-basis:78vw;max-width:290px;}.artist-catalog > details label{display:flex;margin:8px 0;}.artist-catalog .artist-view{flex-wrap:wrap;}}
+.artist-song-list[hidden] {display:none;}
