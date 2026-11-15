@@ -654,7 +654,7 @@ export default function CreatorProjectsPage() {
         )}
 
         {status === "authenticated" && loading && (
-          <section className="creator-projects-grid">
+          <section aria-label={projectView==='active'?'Active release artwork shelf':'Project workspaces'} className={`creator-projects-grid creator-projects-compact ${projectView==='active'?'creator-projects-active-strip':''}`}>
             <article className="creator-projects-card creator-projects-loading-card">
               <p className="creator-projects-kicker">Loading</p>
               <h2>Pulling your release worlds...</h2>
@@ -696,8 +696,8 @@ export default function CreatorProjectsPage() {
           {visibleWorlds.length===0&&<p>No projects in this view. Choose Drafts &amp; Singles or create a project above.</p>}
         </section>}
         {status === "authenticated" && !error && visibleWorlds.length > 0 && (
-          <section className="creator-projects-grid">
-            {[...visibleWorlds].sort((a,b)=>Number(b.publicCanon===true)-Number(a.publicCanon===true)).map((world) => {
+          <section aria-label={projectView==='active'?'Active release artwork shelf':'Project workspaces'} className={`creator-projects-grid creator-projects-compact ${projectView==='active'?'creator-projects-active-strip':''}`}>
+            {[...visibleWorlds].sort((a,b)=>Number(b.isFeatured)-Number(a.isFeatured)||Number(b.publicCanon===true)-Number(a.publicCanon===true)).map((world) => {
               const readiness = getReadinessScore(world);
               const featuredClassName = world.isFeatured ? " is-featured" : "";
 

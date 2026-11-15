@@ -1188,3 +1188,18 @@ button.creator-projects-primary-button {
 .creator-project-archive > p { margin: .75rem 0; color: #b9c1cf; }
 .creator-project-archive article { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; padding: 1rem 0; border-top: 1px solid #ffffff18; }
 .creator-project-archive article p { font-size: .8rem; color: #b9c1cf; }
+
+/* Artwork-first workspace shelf; settings retain their existing disclosure. */
+.creator-projects-active-strip { display: flex; overflow-x: auto; gap: 14px; padding-bottom: 14px; scroll-snap-type: x proximity; }
+.creator-projects-active-strip > article { flex: 0 0 clamp(180px, 18vw, 230px); scroll-snap-align: start; min-width: 0; }
+.creator-projects-compact .creator-projects-release-card { padding: 14px; min-height: 0; }
+.creator-projects-compact .creator-projects-release-card-mainline { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.creator-projects-compact .creator-projects-release-card-cover { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; }
+.creator-projects-compact h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
+.creator-projects-compact .creator-projects-release-card-summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .8rem; }
+.creator-projects-compact .creator-projects-release-card-topline { font-size: .7rem; flex-wrap: wrap; }
+.creator-projects-compact .creator-projects-release-card-actions { flex-wrap: wrap; }
+.creator-projects-compact .creator-projects-primary-button,
+.creator-projects-compact .creator-projects-secondary-button { min-height: 44px; padding: 10px; font-size: .8rem; }
+.creator-projects-compact > article > p { font-size: .75rem; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .creator-projects-active-strip > article { flex-basis: 76vw; max-width: 270px; } }
