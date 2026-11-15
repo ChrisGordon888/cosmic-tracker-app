@@ -2,6 +2,7 @@
 
 import { projectWorkspaceGroup, projectRealmIds, type ProjectWorkspaceView } from '@/lib/projectWorkspaceView';
 import { REALM_NAMES, REALM_COLORS, type RealmId } from '@/lib/musicRegistry';
+import {usePlatformAccess} from '@/context/PlatformAccessProvider';
 import { publicWorldHref } from '@/lib/releaseSharing';
 import { activeCreatorProjects } from "@/lib/creatorNavigation";
 
@@ -294,6 +295,7 @@ function getProjectTypeCopy(world: ReleaseWorld) {
 
 export default function CreatorProjectsPage() {
   const { status } = useSession();
+  const {user:creatorIdentity}=usePlatformAccess();
   const featuresQuery=useQuery<{myArtistFeaturedWorldIds:string[]}>(ARTIST_FEATURES,{skip:status!=='authenticated',fetchPolicy:'network-only'});
   const features=featuresQuery.data?.myArtistFeaturedWorldIds??[];
   const [saveFeatures,{loading:featureSaving}]=useMutation(SAVE_ARTIST_FEATURES);
@@ -702,8 +704,9 @@ export default function CreatorProjectsPage() {
           </section>
         )}
 
-        {status==='authenticated'&&<details className="creator-projects-card creator-feature-order"><summary>Public featured Worlds · order ({featuresQuery.loading?'Checking…':featuresQuery.error?'Unavailable':features.length})</summary>
-          <p>These selections appear on your Artist Page only while eligible. No automatic publication or Nexus placement.</p>
+        {status==='authenticated'&&<details id="public-featured-worlds" className="creator-projects-card creator-feature-order"><summary>Public featured Worlds · order ({featuresQuery.loading?'Checking…':featuresQuery.error?'Unavailable':features.length})</summary>
+          <p>{creatorIdentity&&<Link href={`/artists/${creatorIdentity.id}`}>Preview my Artist Universe →</Link>}</p>
+          <p>In each project, open Manage presentation &amp; publishing → Feature World. These selections appear on your Artist Page only while eligible. No automatic publication or Nexus placement.</p>
           {(featuresQuery.error||featureError)&&<p role="status">{featureError||'Featured selection unavailable.'} <button onClick={()=>void featuresQuery.refetch()}>Refresh</button></p>}
           <ol>{features.map((id,index)=><li key={id}><span>{releaseWorlds.find(w=>w.id===id)?.title||'Unavailable World'}</span><button disabled={featureSaving||index===0} aria-label={`Move ${releaseWorlds.find(w=>w.id===id)?.title||'World'} earlier`} onClick={()=>{const next=[...features];[next[index-1],next[index]]=[next[index],next[index-1]];void changeFeatures(next);}}>Move earlier</button><button disabled={featureSaving} onClick={()=>void changeFeatures(features.filter(value=>value!==id))}>Unfeature</button></li>)}</ol>
         </details>}
@@ -767,7 +770,7 @@ export default function CreatorProjectsPage() {
                   <p>Realm: {projectRealms.error?'Unavailable — retry by refreshing':projectRealms.loading?'Loading…':projectRealmIds(projectRealms.data?.myCatalogTracks??[],world.id).map(id=>id===null?'Unassigned':REALM_NAMES[id as RealmId]??`Realm ${id}`).join(' · ')||'Unassigned'} · Artist Page: {world.artistUniverseIncluded===false?'Excluded':'Included'}</p>
                   <details className="creator-project-details">
                     <summary>Manage presentation &amp; publishing</summary>
-                    <div className="creator-public-feature-control"><strong>Public Artist Page feature</strong><button type="button" aria-pressed={features.includes(world.id)} disabled={featureSaving||featuresQuery.loading||!!featuresQuery.error||(!features.includes(world.id)&&(world.visibility!=='public'||!['active','released'].includes(world.status)||world.artistUniverseIncluded===false))} onClick={()=>void changeFeatures(features.includes(world.id)?features.filter(id=>id!==world.id):[...features,world.id])}>{features.includes(world.id)?'Unfeature World':'Feature World'}</button><small>Separate from private stars, inclusion, publication and Nexus. Requires an included Public Active/Released World.</small></div>
+                    <div className="creator-public-feature-control"><strong>Public Artist Page feature: {featuresQuery.loading?'Checking…':featuresQuery.error?'Unavailable':features.includes(world.id)?`Selected · position ${features.indexOf(world.id)+1}`:'Not selected'}</strong>{features.includes(world.id)&&(world.visibility!=='public'||!['active','released'].includes(world.status)||world.artistUniverseIncluded===false)&&<small>Selected, but currently hidden by this World’s publication or Artist Page inclusion settings.</small>}{creatorIdentity&&<Link href={`/artists/${creatorIdentity.id}`}>Preview my Artist Universe →</Link>}<button type="button" aria-pressed={features.includes(world.id)} disabled={featureSaving||featuresQuery.loading||!!featuresQuery.error||(!features.includes(world.id)&&(world.visibility!=='public'||!['active','released'].includes(world.status)||world.artistUniverseIncluded===false))} onClick={()=>void changeFeatures(features.includes(world.id)?features.filter(id=>id!==world.id):[...features,world.id])}>{features.includes(world.id)?'Unfeature World':'Feature World'}</button><small>Separate from private stars, inclusion, publication and Nexus. Requires an included Public Active/Released World.</small></div>
                     <ArtistPresentationControl kind="world" record={world} onSaved={refetch}/><ProjectCanonControl world={world} onSaved={refetch} />
                     <p className="creator-projects-release-card-slug">/{world.slug}</p>
                     {world.visibility !== "public" && <Link href={publicWorldHref(world.slug, world.id)}>Preview Portal</Link>}

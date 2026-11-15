@@ -113,3 +113,22 @@ test('Discovery is collapsed by default and World shelf features only explicit c
  const chosen=renderToStaticMarkup(React.createElement(Shelf,{artist:{...artist,featuredWorldIds:[artist.worlds[0].id]}}));assert.match(chosen,/artist-featured-shelf/);assert.match(chosen,/World artwork unavailable">First World</);
  const ordered=renderToStaticMarkup(React.createElement(Shelf,{artist:{...artist,worlds:[...artist.worlds,{...artist.worlds[0],id:'second',title:'Second World'}],featuredWorldIds:['second',artist.worlds[0].id]}}));assert.ok(ordered.indexOf('Second World')<ordered.indexOf('First World'));
 });
+
+test('Explore Music directly contains the complete grouped catalog without a second mode gate',()=>{
+ directRender=true;failedArtwork=null;
+ try{
+  const tree=load('components/artists/ArtistAtlas.tsx').default({artist});
+  function find(node,predicate){if(!node||typeof node!=='object')return null;if(predicate(node))return node;for(const child of [node.props?.children].flat(Infinity)){const result=find(child,predicate);if(result)return result;}return null;}
+  const catalog=find(tree,n=>n.props?.['aria-label']==='Complete published catalog');assert.ok(catalog);assert.notEqual(catalog.props.hidden,true);
+  assert.equal(find(tree,n=>n.props?.['aria-label']==='Catalog view'),null);assert.equal(find(tree,n=>n.props?.['aria-label']==='Filter by World'),null);
+  assert.ok(find(tree,n=>typeof n.props?.onSelect==='function'));
+ }finally{directRender=false;failedArtwork=null;}
+});
+test('Zero-feature explanation is owner-only; multiple features retain order without duplicate remaining cards',()=>{
+ const Shelf=load('components/artists/ArtistWorldShelf.tsx').default;
+ const visitor=renderToStaticMarkup(React.createElement(Shelf,{artist}));assert.doesNotMatch(visitor,/Choose featured Worlds/);
+ const owner=renderToStaticMarkup(React.createElement(Shelf,{artist,isOwner:true}));assert.match(owner,/Choose featured Worlds/);
+ const worlds=[artist.worlds[0],{...artist.worlds[0],id:'second',title:'Second World'},{...artist.worlds[0],id:'third',title:'Third World'}];
+ const html=renderToStaticMarkup(React.createElement(Shelf,{artist:{...artist,worlds,featuredWorldIds:['second',worlds[0].id]}}));
+ const remaining=html.slice(html.indexOf('class="artist-all-worlds"'));assert.doesNotMatch(remaining,/Second World|First World/);assert.match(remaining,/Third World/);assert.ok(html.indexOf('Second World')<html.indexOf('First World'));
+});

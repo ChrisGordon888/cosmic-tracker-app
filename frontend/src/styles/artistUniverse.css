@@ -36,3 +36,15 @@
 .artist-all-worlds input {display:block;width:100%;margin-top:8px;}
 @media(max-width:600px){.artist-featured-shelf > .artist-world{flex-basis:78vw;max-width:290px;}.artist-catalog > details label{display:flex;margin:8px 0;}.artist-catalog .artist-view{flex-wrap:wrap;}}
 .artist-song-list[hidden] {display:none;}
+
+/* V1.11.1: the featured carousel is visually distinct from the remaining catalog. */
+.artist-featured-shelf > .artist-world {flex-basis:clamp(260px,30vw,340px);}
+.artist-worlds-compact {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.artist-worlds-compact .artist-world {display:grid;grid-template-columns:88px minmax(0,1fr);align-items:start;}
+.artist-worlds-compact .artist-world > img,.artist-worlds-compact .artist-world-placeholder {width:88px;min-height:88px;aspect-ratio:1;}
+.artist-worlds-compact .artist-world-placeholder {padding:10px;font-size:14px;}
+.artist-worlds-compact .artist-world > div:last-child {min-width:0;}
+.artist-worlds-compact .artist-world .artist-pills {gap:6px;}
+.artist-owner-hint {padding:12px 0;color:#b6c7df;}
+@media(max-width:850px){.artist-worlds-compact{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:600px){.artist-featured-shelf > .artist-world{flex-basis:78vw;}.artist-worlds-compact .artist-world{grid-template-columns:72px minmax(0,1fr);}.artist-worlds-compact .artist-world > img,.artist-worlds-compact .artist-world-placeholder{width:72px;min-height:72px;}.artist-worlds-compact .artist-world .artist-pills>*{white-space:normal;}}
