@@ -7,6 +7,7 @@ const PLATFORM_PERMISSION_VALUES = [
 ];
 
 const UserSchema = new mongoose.Schema({
+    artistFeaturedWorldIds: {type: [mongoose.Schema.Types.ObjectId], default: []},
     projectPins: {type: [mongoose.Schema.Types.ObjectId], default: []},
     // ==========================================
     // AUTHENTICATION (NextAuth/GitHub)

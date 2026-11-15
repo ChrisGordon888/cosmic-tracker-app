@@ -1628,6 +1628,7 @@ module.exports = {
     Query: {
         myCreativeExperiments: async (_, args, { user }) => { requireCreator(user); return require("../lib/creativeExperiments").list(user.id); },
         myCreativePaths: async (_, args, { user }) => { requireCreator(user); return (await require("../lib/creativePaths").list(user.id)).map(p=>({...p,id:String(p._id)})); },
+        myArtistFeaturedWorldIds: async (_, args, {user}) => { requireCreator(user); return require("../lib/artistFeaturedWorlds").list(User,user.id); },
         myProjectPins: async (_, args, {user}) => { requireCreator(user); return require("../lib/projectPins").list(User,user.id); },
         myIntelligenceHiddenTrackIds: async (_, args, { user }) => { requireCreator(user); return require("../lib/intelligenceCollection").listHidden(user.id); },
         myCreativeDirections: async (_, args, { user }) => { requireCreator(user); return require("../lib/creativeDirection").list(user.id); },
@@ -2441,6 +2442,7 @@ module.exports = {
         deleteCreativeExperiment: async (_, { id }, { user }) => { requireCreator(user); return require("../lib/creativeExperiments").remove(user.id, id); },
         saveCreativePath: async (_, { input }, { user }) => { requireCreator(user); return (await require("../lib/creativePaths").save(user.id,input)).map(p=>({...p,id:String(p._id)})); },
         removeCreativePath: async (_, { id }, { user }) => { requireCreator(user); return (await require("../lib/creativePaths").remove(user.id,id)).map(p=>({...p,id:String(p._id)})); },
+        setMyArtistFeaturedWorldIds: async (_, {ids,expectedIds}, {user}) => { requireCreator(user); return require("../lib/artistFeaturedWorlds").save(User,ReleaseWorld,user.id,ids,expectedIds); },
         setMyProjectPins: async (_, {ids,expectedIds}, {user}) => { requireCreator(user); return require("../lib/projectPins").save(User,ReleaseWorld,user.id,ids,expectedIds); },
         setIntelligenceInclusion: async (_, { trackId, included }, { user }) => { requireCreator(user); return require("../lib/intelligenceCollection").setIncluded(user.id, { trackId, included }); },
         saveCreativeDirection: async (_, { input }, { user }) => { requireCreator(user); return require("../lib/creativeDirection").save(user.id, input); },

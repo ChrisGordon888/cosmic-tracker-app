@@ -798,12 +798,13 @@ const typeDefs = gql`
   type PublicCreatorSong { id: ID! title: String! worldId: ID realmId: Int trackNumber: Int! isFocusTrack: Boolean! publicCanon: Boolean! audioUrl: String }
   type PublicCreatorWorld { id: ID! title: String! slug: String! releaseType: String! summary: String! artwork: String href: String! }
   type PublicCreatorMedia { id: ID! title: String! description: String! url: String! thumbnail: String topic: String! }
-  type PublicCreatorUniverse { id: ID! name: String! tagline: String! bio: String! avatarUrl: String heroUrl: String featuredWorldId: ID worlds: [PublicCreatorWorld!]! tracks: [PublicCreatorSong!]! media: [PublicCreatorMedia!]! offers: [PublicCreatorLink!]! }
+  type PublicCreatorUniverse { id: ID! name: String! tagline: String! bio: String! avatarUrl: String heroUrl: String featuredWorldId: ID featuredWorldIds: [ID!]! worlds: [PublicCreatorWorld!]! tracks: [PublicCreatorSong!]! media: [PublicCreatorMedia!]! offers: [PublicCreatorLink!]! }
   type Query {
     publicCreatorUniverse(creatorId: ID!): PublicCreatorUniverse
 
     myCreativeExperiments: [CreativeExperiment!]!
     myCreativePaths: [CreativePath!]!
+    myArtistFeaturedWorldIds: [ID!]!
     myProjectPins: [ID!]!
     myIntelligenceHiddenTrackIds: [ID!]!
     myCreativeDirections: [CreativeDirection!]!
@@ -900,6 +901,7 @@ const typeDefs = gql`
     deleteCreativeExperiment(id: ID!): Boolean!
     saveCreativePath(input: CreativePathInput!): [CreativePath!]!
     removeCreativePath(id: ID!): [CreativePath!]!
+    setMyArtistFeaturedWorldIds(ids: [ID!]!, expectedIds: [ID!]!): [ID!]!
     setMyProjectPins(ids: [ID!]!, expectedIds: [ID!]!): [ID!]!
     setIntelligenceInclusion(trackId: ID!, included: Boolean!): [ID!]!
     saveCreativeDirection(input: CreativeDirectionInput!): [CreativeDirection!]!

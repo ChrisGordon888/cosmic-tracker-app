@@ -74,3 +74,10 @@ test('World raster artwork survives song exclusion and stale asset reference',as
  for(const source of ['/api/image.png','/images/../private.png','/images/%2e%2e/a.png','//evil/a.png','/active.svg'])assert.equal(image(source),null);
  assert.equal(image('/images/music/collections/cover.jpg'),'/images/music/collections/cover.jpg');
 });
+test('Explicit featured Worlds keep owner order, default empty and disappear when excluded or unpublished',async()=>{
+ const f=fixture();assert.deepEqual((await f.api().get(A)).featuredWorldIds,[]);
+ const second='f'.repeat(24);f.rows.ReleaseWorld.push({...f.rows.ReleaseWorld[0],_id:second});f.rows.User[0].artistFeaturedWorldIds=[second,W,'other','draft'];
+ assert.deepEqual((await f.api().get(A)).featuredWorldIds,[second,W]);
+ f.rows.ReleaseWorld[0].artistUniverseIncluded=false;assert.deepEqual((await f.api().get(A)).featuredWorldIds,[second]);assert.equal((await f.api().get(A)).tracks.find(t=>t.id==='song').worldId,null);
+ f.rows.ReleaseWorld.find(w=>w._id===second).visibility='private';assert.deepEqual((await f.api().get(A)).featuredWorldIds,[]);assert.deepEqual(f.rows.User[0].artistFeaturedWorldIds,[second,W,'other','draft']);
+});

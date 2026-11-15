@@ -30,6 +30,7 @@ function createPublicCreatorUniverse({CreativeProfile,User,ReleaseWorld,ReleaseT
   if(!validId(creatorId))return null;
   const profile=await profileFor(creatorId);if(!profile)return null;
   const ownerId=profile.ownerId;
+  const preferences=await User.findOne({_id:ownerId}).select('artistFeaturedWorldIds').lean();
   const [worldRows,trackRows,assets,mediaRows,offerRows,providers]=await Promise.all([
    ReleaseWorld.find({ownerId,visibility:'public',status:{$in:['active','released']}}).sort({isFeatured:-1,createdAt:-1}).lean(),
    ReleaseTrack.find({ownerId,...publicCatalogFilter,visibility:{$in:['public','listed']},status:{$ne:'archived'},playbackStatus:{$in:['playable','preview']}}).sort({publicCanon:-1,trackNumber:1,_id:1}).lean(),
@@ -49,6 +50,7 @@ function createPublicCreatorUniverse({CreativeProfile,User,ReleaseWorld,ReleaseT
   const commercial=id(ownerId)===process.env.SERVICES_OPERATOR_ID;
   const offers=commercial?offerRows.flatMap(o=>{try{const publicOffer=commerce.publicOffering(o,providers.find(p=>p.type===o.provider));return [{title:publicOffer.title,href:`/shop/${encodeURIComponent(publicOffer.slug)}`}];}catch{return [];}}):[];
   return {id:id(ownerId),name:profile.artistName,tagline:profile.tagline||'',bio:profile.bio||'',avatarUrl:image(profile.avatarAssetId),heroUrl:image(profile.heroAssetId),
+   featuredWorldIds:(preferences?.artistFeaturedWorldIds||[]).map(id).filter(value=>visibleWorldIds.has(value)),
    featuredWorldId:visibleWorldIds.has(id(profile.featuredReleaseWorldId))?id(profile.featuredReleaseWorldId):null,
    worlds:worlds.map(w=>({id:id(w._id),title:w.title,slug:w.slug,releaseType:w.releaseType,summary:w.oneLineSummary||'',artwork:(w.coverAssetId?image(w.coverAssetId):null)||publicImageSource(w.coverArtUrl),href:`/releases/${encodeURIComponent(w.slug)}?world=${w._id}`})),tracks,
    media:commercial?mediaRows.filter(m=>(!m.worldId||visibleWorldIds.has(id(m.worldId)))&&(!m.trackId||trackIds.has(id(m.trackId)))).map(m=>({id:id(m._id),title:m.title,description:m.description||'',url:https(m.url),thumbnail:https(m.thumbnail),topic:m.topic||''})).filter(m=>m.url):[],offers};
