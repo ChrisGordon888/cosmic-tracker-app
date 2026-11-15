@@ -7,6 +7,7 @@ const PLATFORM_PERMISSION_VALUES = [
 ];
 
 const UserSchema = new mongoose.Schema({
+    projectPins: {type: [mongoose.Schema.Types.ObjectId], default: []},
     // ==========================================
     // AUTHENTICATION (NextAuth/GitHub)
     // ==========================================

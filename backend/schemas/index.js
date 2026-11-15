@@ -804,6 +804,7 @@ const typeDefs = gql`
 
     myCreativeExperiments: [CreativeExperiment!]!
     myCreativePaths: [CreativePath!]!
+    myProjectPins: [ID!]!
     myIntelligenceHiddenTrackIds: [ID!]!
     myCreativeDirections: [CreativeDirection!]!
     myAudioProfiles: [AudioFeatureProfile!]!
@@ -899,6 +900,7 @@ const typeDefs = gql`
     deleteCreativeExperiment(id: ID!): Boolean!
     saveCreativePath(input: CreativePathInput!): [CreativePath!]!
     removeCreativePath(id: ID!): [CreativePath!]!
+    setMyProjectPins(ids: [ID!]!, expectedIds: [ID!]!): [ID!]!
     setIntelligenceInclusion(trackId: ID!, included: Boolean!): [ID!]!
     saveCreativeDirection(input: CreativeDirectionInput!): [CreativeDirection!]!
     resetCreativeDirections: [CreativeDirection!]!

@@ -13,6 +13,8 @@ import { signIn, useSession } from "next-auth/react";
 import { FormEvent, useMemo, useState } from "react";
 import "@/styles/creatorProjects.css";
 
+const PROJECT_PINS=gql`query MyProjectPins {myProjectPins}`;
+const SAVE_PROJECT_PINS=gql`mutation SaveProjectPins($ids:[ID!]!,$expectedIds:[ID!]!){setMyProjectPins(ids:$ids,expectedIds:$expectedIds)}`;
 const PROJECT_REALMS = gql`query CreatorProjectRealms { myCatalogTracks { id releaseWorldId realmId } }`;
 const MY_CREATIVE_PROFILES = gql`
   query MyCreativeProfiles {
@@ -290,6 +292,11 @@ function getProjectTypeCopy(world: ReleaseWorld) {
 
 export default function CreatorProjectsPage() {
   const { status } = useSession();
+  const pinsQuery=useQuery<{myProjectPins:string[]}>(PROJECT_PINS,{skip:status!=='authenticated',fetchPolicy:'network-only'});
+  const [savePins,{loading:pinSaving}]=useMutation(SAVE_PROJECT_PINS);
+  const [pinError,setPinError]=useState(''),[projectSearch,setProjectSearch]=useState('');
+  const pins=pinsQuery.data?.myProjectPins??[];
+  async function changePins(next:string[]){try{setPinError('');await savePins({variables:{ids:next,expectedIds:pins}});await pinsQuery.refetch();}catch{setPinError('Could not save stars. Refresh pins and retry.');}}
   const [projectView, setProjectView] = useState<ProjectWorkspaceView>('active');
   const projectRealms = useQuery(PROJECT_REALMS, {skip: status !== 'authenticated'});
   const [form, setForm] = useState<NewProjectForm>(initialForm);
@@ -321,7 +328,7 @@ export default function CreatorProjectsPage() {
 
   const releaseWorlds: ReleaseWorld[] = data?.myReleaseWorlds ?? [];
   const activeWorlds = activeCreatorProjects(releaseWorlds);
-  const visibleWorlds = activeWorlds.filter(world=>projectView==='all'||projectWorkspaceGroup(world)===projectView);
+  const visibleWorlds = activeWorlds.filter(world=>(projectView==='all'||projectView==='starred'?projectView==='all'||pins.includes(world.id):projectView==='other'?world.releaseType==='campaign':projectView==='singles'?world.releaseType==='single':projectWorkspaceGroup(world)===projectView)&&world.title.toLowerCase().includes(projectSearch.toLowerCase()));
   const archivedWorlds = releaseWorlds.filter(world => world.status === "archived");
   const creativeProfiles: CreativeProfile[] = profileData?.myCreativeProfiles ?? [];
 
@@ -654,7 +661,7 @@ export default function CreatorProjectsPage() {
         )}
 
         {status === "authenticated" && loading && (
-          <section aria-label={projectView==='active'?'Active release artwork shelf':'Project workspaces'} className={`creator-projects-grid creator-projects-compact ${projectView==='active'?'creator-projects-active-strip':''}`}>
+          <section aria-label={projectView==='active'?'Active release artwork shelf':'Project workspaces'} className={`creator-projects-grid creator-projects-compact ${projectView==='active'?'creator-projects-art-grid':''}`}>
             <article className="creator-projects-card creator-projects-loading-card">
               <p className="creator-projects-kicker">Loading</p>
               <h2>Pulling your release worlds...</h2>
@@ -688,16 +695,20 @@ export default function CreatorProjectsPage() {
           </section>
         )}
 
-        {status === 'authenticated' && !error && activeWorlds.length > 0 && <section aria-label="Project views" className="creator-projects-card">
+        {status==='authenticated'&&pins.length>0&&<section className="creator-projects-card" aria-label="Starred project shortcuts"><h2>Your starred work</h2><div className="creator-projects-release-card-actions">{pins.flatMap(id=>{const world=releaseWorlds.find(w=>w.id===id);return world?[<Link key={id} href={`/releases/${world.slug}/board`}>{world.title} →</Link>]:[];})}</div></section>}
+        {status === 'authenticated' && !error && releaseWorlds.length > 0 && <section aria-label="Project views" className="creator-projects-card">
+          <label>Find a project <input type="search" value={projectSearch} onChange={event=>setProjectSearch(event.target.value)}/></label>
+          {pinsQuery.error&&<p>Stars unavailable. <button onClick={()=>void pinsQuery.refetch()}>Retry</button></p>}{pinError&&<p role="status">{pinError} <button onClick={()=>void pinsQuery.refetch()}>Refresh pins</button></p>}
           <div className="creator-projects-release-card-actions">
-            {([{id:'active',label:'Active Releases'},{id:'drafts',label:'Drafts & Singles'},{id:'all',label:'All current projects'}] as const).map(view=><button type="button" key={view.id} className="creator-projects-secondary-button" aria-pressed={projectView===view.id} onClick={()=>setProjectView(view.id)}>{view.label} ({activeWorlds.filter(world=>view.id==='all'||projectWorkspaceGroup(world)===view.id).length})</button>)}
+            {([{id:'active',label:'Active Releases'},{id:'drafts',label:'Drafts & Singles'},{id:'singles',label:'Singles'},{id:'other',label:'Other / Campaigns'},{id:'starred',label:'Starred'},{id:'all',label:'All current projects'}] as const).map(view=><button type="button" key={view.id} className="creator-projects-secondary-button" aria-pressed={projectView===view.id} onClick={()=>setProjectView(view.id)}>{view.label} ({activeWorlds.filter(world=>view.id==='all'||(view.id==='starred'?pins.includes(world.id):view.id==='other'?world.releaseType==='campaign':view.id==='singles'?world.releaseType==='single':projectWorkspaceGroup(world)===view.id)).length})</button>)}
           </div>
           <p>Grouped by current visibility and lifecycle. Drafts remain accessible; these views do not change any project.</p>
           {visibleWorlds.length===0&&<p>No projects in this view. Choose Drafts &amp; Singles or create a project above.</p>}
         </section>}
         {status === "authenticated" && !error && visibleWorlds.length > 0 && (
-          <section aria-label={projectView==='active'?'Active release artwork shelf':'Project workspaces'} className={`creator-projects-grid creator-projects-compact ${projectView==='active'?'creator-projects-active-strip':''}`}>
-            {[...visibleWorlds].sort((a,b)=>Number(b.isFeatured)-Number(a.isFeatured)||Number(b.publicCanon===true)-Number(a.publicCanon===true)).map((world) => {
+          <details open className="creator-project-results"><summary>{visibleWorlds.length} projects · collapse / expand</summary>
+          <section aria-label={projectView==='active'?'Active release artwork shelf':'Project workspaces'} className={`creator-projects-grid creator-projects-compact ${projectView==='active'?'creator-projects-art-grid':''}`}>
+            {[...visibleWorlds].sort((a,b)=>(pins.includes(a.id)?pins.indexOf(a.id):999)-(pins.includes(b.id)?pins.indexOf(b.id):999)||Number(b.isFeatured)-Number(a.isFeatured)||a.title.localeCompare(b.title)).map((world) => {
               const readiness = getReadinessScore(world);
               const featuredClassName = world.isFeatured ? " is-featured" : "";
 
@@ -707,6 +718,8 @@ export default function CreatorProjectsPage() {
                   key={world.id}
                 >
                   <div className="creator-projects-release-card-topline">
+                    <button type="button" aria-pressed={pins.includes(world.id)} disabled={pinSaving||pinsQuery.loading||!!pinsQuery.error} onClick={()=>void changePins(pins.includes(world.id)?pins.filter(id=>id!==world.id):[...pins,world.id])}>{pins.includes(world.id)?'★ Starred':'☆ Star'}</button>
+                    {pins.indexOf(world.id)>0&&<button type="button" disabled={pinSaving} aria-label={`Move ${world.title} earlier in starred projects`} onClick={()=>{const next=[...pins],index=next.indexOf(world.id);[next[index-1],next[index]]=[next[index],next[index-1]];void changePins(next);}}>Move earlier</button>}
                     <span>{world.publicCanon===true ? "Canon World" : "Release project"} · {getProjectTypeCopy(world)}</span>
                     {world.isFeatured && <span>Your featured project</span>}
                   </div>
@@ -717,8 +730,8 @@ export default function CreatorProjectsPage() {
                         <img src={world.coverArtUrl} alt={`${world.title} cover art`} />
                       </div>
                     ) : (
-                      <div className="creator-projects-release-card-cover creator-projects-release-card-cover-empty" aria-hidden="true">
-                        <span>{formatLabel(world.releaseType).slice(0, 2)}</span>
+                      <div className="creator-projects-release-card-cover creator-projects-release-card-cover-empty" >
+                        <span>{world.title}</span>
                       </div>
                     )}
 
@@ -834,15 +847,15 @@ export default function CreatorProjectsPage() {
                 </article>
               );
             })}
-          </section>
+          </section></details>
         )}
         {status === "authenticated" && !error && (
           <details className="creator-projects-card creator-project-archive" id="archived">
             <summary>Archived projects ({archivedWorlds.length})</summary>
             <p>Kept safely out of active work. Open release settings to review and restore; restoring does not publish.</p>
-            {archivedWorlds.map(world => <article key={world.id}>
+            {archivedWorlds.filter(world=>world.title.toLowerCase().includes(projectSearch.toLowerCase())).map(world => <article key={world.id}>
               <div><strong>{world.title}</strong><p>{formatLabel(world.releaseType)} · Archived</p></div>
-              <Link href={`/creator/releases/${world.slug}/publish`}>Review / restore →</Link>
+              <Link href={`/creator/releases/${world.slug}/publish`}>Review / restore →</Link>{pins.includes(world.id)&&<button disabled={pinSaving} onClick={()=>void changePins(pins.filter(id=>id!==world.id))}>Unstar {world.title}</button>}
             </article>)}
           </details>
         )}

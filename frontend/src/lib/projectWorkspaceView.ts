@@ -1,5 +1,5 @@
 /** Presentation groups only: never infer provenance from a title or format. */
-export type ProjectWorkspaceView = 'all' | 'active' | 'drafts';
+export type ProjectWorkspaceView = 'all' | 'active' | 'drafts' | 'starred' | 'singles' | 'other';
 export function projectWorkspaceGroup(world: {status:string;visibility:string}) {
   if(world.status==='archived')return 'archived';
   return world.visibility==='public'||['active','released','scheduled'].includes(world.status)?'active':'drafts';

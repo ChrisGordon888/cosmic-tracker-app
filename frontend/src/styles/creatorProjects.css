@@ -1203,3 +1203,16 @@ button.creator-projects-primary-button {
 .creator-projects-compact .creator-projects-secondary-button { min-height: 44px; padding: 10px; font-size: .8rem; }
 .creator-projects-compact > article > p { font-size: .75rem; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .creator-projects-active-strip > article { flex-basis: 76vw; max-width: 270px; } }
+
+/* V1.9: stable artwork grid rather than narrow horizontal cards. */
+.creator-projects-art-grid,.creator-projects-compact {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start;}
+.creator-projects-compact .creator-projects-release-card {min-width:0;display:flex;flex-direction:column;}
+.creator-projects-compact .creator-projects-release-card-cover-empty {aspect-ratio:2;min-height:120px;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#152337,#181624);}
+.creator-projects-compact .creator-projects-release-card-cover-empty span {font-size:clamp(1.1rem,2vw,1.65rem);line-height:1.25;letter-spacing:-.02em;white-space:normal;overflow-wrap:anywhere;text-align:center;color:#e5e7f0;}
+.creator-projects-compact button {min-height:44px;}
+@media(max-width:1000px){.creator-projects-art-grid,.creator-projects-compact{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){.creator-projects-art-grid,.creator-projects-compact{grid-template-columns:minmax(0,1fr);}}
+.creator-project-results > summary {cursor:pointer;min-height:44px;padding:12px 0;color:#c4cada;}
+.creator-projects-compact {align-items:stretch;}
+.creator-projects-compact .creator-projects-release-card-actions {margin-top:auto;}
+.creator-projects-compact button:focus-visible,.creator-project-results summary:focus-visible {outline:2px solid #b8c9ed;outline-offset:3px;}
