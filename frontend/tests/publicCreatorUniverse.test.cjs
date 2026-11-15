@@ -132,3 +132,13 @@ test('Zero-feature explanation is owner-only; multiple features retain order wit
  const html=renderToStaticMarkup(React.createElement(Shelf,{artist:{...artist,worlds,featuredWorldIds:['second',worlds[0].id]}}));
  const remaining=html.slice(html.indexOf('class="artist-all-worlds"'));assert.doesNotMatch(remaining,/Second World|First World/);assert.match(remaining,/Third World/);assert.ok(html.indexOf('Second World')<html.indexOf('First World'));
 });
+
+test('featured carousel is keyboard reachable and long World identities retain listening and navigation',()=>{
+ const Shelf=load('components/artists/ArtistWorldShelf.tsx').default;
+ const title='A complete World title that remains readable across narrow screens and compact catalog rows';
+ const world={...artist.worlds[0],title,summary:'A long creative description. '.repeat(50)};
+ const html=renderToStaticMarkup(React.createElement(Shelf,{artist:{...artist,worlds:[world],featuredWorldIds:[world.id]}}));
+ assert.match(html,/role="region" aria-label="Featured Worlds carousel" tabindex="0"/);
+ assert.ok(html.includes(`<h3>${title}</h3>`));assert.match(html,/Enter World/);assert.match(html,/Tracklist/);
+ assert.match(html,/All Release Worlds \(0\)/);
+});

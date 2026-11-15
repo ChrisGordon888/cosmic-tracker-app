@@ -1229,3 +1229,24 @@ button.creator-projects-primary-button {
 .creator-public-feature-control small {font-size:.75rem;color:#b9c4d6;}
 .creator-feature-order button,.creator-feature-order summary {min-height:44px;}
 .creator-projects-card input[type=search] {max-width:100%;}
+
+/* Separated management surfaces: public placement, private shortcuts, browsing. */
+.creator-feature-order,.creator-private-stars,.creator-project-browser {margin-block:28px;padding:clamp(18px,3vw,28px);min-width:0;}
+.creator-feature-order > summary {cursor:pointer;font-size:1.05rem;line-height:1.5;padding:8px 0;}
+.creator-feature-order[open] > summary {margin-bottom:16px;}
+.creator-feature-order > p {margin:12px 0;line-height:1.65;max-width:72ch;}
+.creator-feature-order ol {margin:18px 0 0;padding:0;list-style:none;}
+.creator-feature-order li {gap:12px;padding:16px 0;border-top:1px solid #ffffff18;}
+.creator-feature-order button {padding:10px 14px;white-space:normal;}
+.creator-private-stars h2 {font-size:1.15rem;margin:0 0 18px;}
+.creator-private-stars .creator-projects-release-card-actions {display:flex;gap:12px;flex-wrap:wrap;}
+.creator-private-stars a {padding:10px 14px;min-height:44px;border:1px solid #ffffff24;border-radius:12px;overflow-wrap:anywhere;max-width:100%;}
+.creator-project-browser > label {display:grid;gap:10px;max-width:560px;font-size:.9rem;}
+.creator-project-browser input[type=search] {width:100%;min-width:0;min-height:44px;padding:12px 14px;}
+.creator-project-browser .creator-projects-release-card-actions {display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 16px;}
+.creator-project-browser .creator-projects-secondary-button {flex:0 1 auto;padding:10px 14px;min-height:44px;white-space:normal;}
+.creator-project-browser > p {margin:12px 0 0;line-height:1.6;}
+.creator-project-results {margin-top:32px;}
+.creator-project-results > summary {padding:14px 0;margin-bottom:14px;font-size:.95rem;}
+.creator-feature-order:target {scroll-margin-top:100px;}
+@media(max-width:600px){.creator-feature-order,.creator-private-stars,.creator-project-browser{margin-block:20px;padding:18px;}.creator-feature-order li > span{flex-basis:100%;}.creator-project-browser .creator-projects-secondary-button{flex:1 1 130px;}}
