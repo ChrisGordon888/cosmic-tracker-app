@@ -91,3 +91,24 @@ test('all four public music reads are separated from scheduled publication', () 
   assert.doesNotMatch(r.Query[name].toString(), /processDueScheduledReleaseWorlds|applyPublishedReleaseState|publishDueScheduledReleaseWorld|\.save\(/, name);
  }
 });
+
+ test('Legacy public Draft requires explicit owned activation; Preview requires preview source', async()=>{
+ const methods=[[W,'findOne'],[T,'find'],[P,'findOne'],[A,'findOne'],[A,'findOneAndUpdate']];
+ const originals=methods.map(([m,k])=>m[k]);
+ const user={id:'fixture-owner',role:'creator',creatorStatus:'active'};
+ const world=new W({ownerId:user.id,creativeProfileId:new T()._id,title:'Restored fixture',slug:'restored-fixture',visibility:'public',status:'draft',coverArtUrl:'/fixture.png',publicCanon:false,isFeatured:false});
+ const child=new T({ownerId:user.id,releaseWorldId:world._id,title:'Private preview',slug:'private-preview',visibility:'private',playbackStatus:'preview',audioUrl:'https://example.invalid/full.mp3'});
+ const profile={isPublic:false,save:async()=>{}};world.save=async()=>world;
+ try{
+ W.findOne=async q=>q.ownerId===user.id?world:null;T.find=()=>({sort:async()=>[child]});P.findOne=async()=>profile;A.findOne=()=>({sort:async()=>null});A.findOneAndUpdate=async()=>null;
+ await assert.rejects(r.Mutation.publishReleaseWorld(null,{releaseWorldId:world.id},{user}),/preview audio/);
+ assert.equal(world.status,'draft');assert.equal(profile.isPublic,false);
+ child.previewAudioUrl='   ';
+ await assert.rejects(r.Mutation.publishReleaseWorld(null,{releaseWorldId:world.id},{user}),/preview audio/);
+ child.previewAudioUrl='https://example.invalid/preview.mp3';
+ for(const actor of [null,{...user,id:'other'},{...user,creatorStatus:'invited'}])await assert.rejects(r.Mutation.publishReleaseWorld(null,{releaseWorldId:world.id},{user:actor}));
+ await r.Mutation.publishReleaseWorld(null,{releaseWorldId:world.id},{user});
+ assert.equal(world.status,'active');assert.equal(world.visibility,'public');assert.equal(profile.isPublic,true);
+ assert.equal(child.visibility,'private');assert.equal(world.publicCanon,false);assert.equal(world.isFeatured,false);
+ }finally{methods.forEach(([m,k],i)=>m[k]=originals[i]);}
+ });

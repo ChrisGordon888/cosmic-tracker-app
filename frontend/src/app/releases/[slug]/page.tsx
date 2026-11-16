@@ -11,6 +11,7 @@ import { useMusicPlayer } from '@/hooks/useMusicPlayer';
 import { useCreatorView } from '@/context/CreatorViewProvider';
 import { usePlatformAccess } from '@/context/PlatformAccessProvider';
 import { getMusicAvailability } from '@/lib/musicAvailability';
+import { publicAudioSource } from '../../../../../shared/publicAudioSource';
 import { playerRealm } from '@/lib/playerRealm';
 import WorldProof from '@/components/world/WorldProof';
 import { isWorldProof } from '@/lib/worldProof';
@@ -20,6 +21,7 @@ import '@/styles/releaseWorld.css';
 
 const RELEASE_WORLD_FIELDS = gql`
   fragment ReleaseWorldFields on ReleaseWorld {
+    publicCreatorHref
     id
     title
     slug
@@ -139,6 +141,7 @@ const GET_RELEASE_PAGE_PUBLIC_DATA = gql`
 `;
 
 type ReleaseWorld = {
+    publicCreatorHref?: string | null;
     id: string;
     title: string;
     slug: string;
@@ -309,7 +312,10 @@ function getTrackAvailability(
     isCreatorView: boolean,
     isSignedIn = false,
 ) {
-    const availability = getMusicAvailability(track, {
+    const availability = getMusicAvailability(isCreatorView ? track : {...track,
+        audioUrl: publicAudioSource(track.audioUrl).url,
+        previewAudioUrl: publicAudioSource(track.previewAudioUrl).url,
+    }, {
         isCreatorView,
         isSignedIn,
     });
@@ -575,6 +581,7 @@ function ReleasePageContent() {
                 }}
                 navigation={<>
                     <Link href="/nexus">Explore Nexus</Link>
+                    {world.publicCreatorHref && <Link href={world.publicCreatorHref}>Artist universe →</Link>}
                     {world.visibility === 'public' && <ReleaseShareButton title={world.title} description={world.oneLineSummary?.trim() || undefined} slug={world.slug} worldId={world.id} />}
                     {isCreatorView && <>
                         <Link href={`/releases/${world.slug}/board`}>Open Workshop</Link>

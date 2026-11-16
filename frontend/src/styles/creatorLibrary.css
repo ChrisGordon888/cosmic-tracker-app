@@ -932,3 +932,6 @@
 .creator-library-intake, #catalog, #organize { scroll-margin-top: 6rem; }
 .creator-library-intake:focus-visible, #catalog:focus-visible, #organize > summary:focus-visible { outline: 2px solid #f4d982; outline-offset: 4px; }
 .creator-library-hero-actions .is-primary { border-color: #dcba5c88; background: #dcba5c20; color: #f4d982; }
+
+/* Compact daily actions; advanced tools retain their existing handlers. */
+.creator-library-more{min-width:70px}.creator-library-more>summary,.creator-library-signals>summary{cursor:pointer;min-height:44px;padding:10px 12px;border:1px solid #ffffff26;border-radius:12px}.creator-library-more>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.creator-library-more[open]{flex-basis:100%}.creator-library-signals{grid-column:1/-1;min-width:0}.creator-library-track-row .creator-library-row-actions{align-items:flex-start;flex-wrap:wrap}.creator-library-organize details{scroll-margin-top:100px}.creator-library-organize details>summary{cursor:pointer;min-height:44px;padding:10px 0}.creator-library-organize a{display:inline-block;min-height:44px;padding:10px 0}.creator-library-track-title p{font-size:12px}.creator-library-track-row{align-items:start}

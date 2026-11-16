@@ -1,4 +1,5 @@
 "use client";
+import PublicUniverseLinks from "@/components/creator/PublicUniverseLinks";
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -248,6 +249,7 @@ export default function CreatorOnboardingProfilePage() {
                         </div>
                     </Field>
 
+                    <PublicUniverseLinks href={profile?.publicUniverseHref} copy />
                     <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-black/15 p-4">
                         <input
                             type="checkbox"
@@ -262,8 +264,7 @@ export default function CreatorOnboardingProfilePage() {
                                 Make artist identity public
                             </span>
                             <span className="mt-1 block text-xs leading-5 text-white/45">
-                                Leave this off while the creator world is
-                                still being prepared.
+                                Shares your artist identity and eligible published catalog. Private music, notes and experiments remain excluded.
                             </span>
                         </span>
                     </label>

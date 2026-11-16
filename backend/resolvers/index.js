@@ -1,3 +1,4 @@
+const {setArtistPresentation}=require('../lib/artistPresentation');
 const collaborationConsent = require('../lib/collaborationConsent');
 const EDITORIAL_READ_ONLY = Symbol('editorial-read-only');
 const realmEditorial = require('../lib/realmEditorial');
@@ -659,11 +660,11 @@ async function evaluateReleasePublishingReadiness(releaseWorld, userId) {
             completedChecks.push(`TRACK_AUDIO:${track._id}`);
         }
 
-        if (playback === "preview" && !hasPreview && !hasAudio) {
+        if (playback === "preview" && !hasPreview) {
             blockingIssues.push(
                 createReadinessIssue(
                     "TRACK_PREVIEW_REQUIRED",
-                    `${label} is set to preview but has no preview or full audio.`,
+                    `${label} is set to Preview but has no preview audio. Full audio alone does not enable listener previews.`,
                     "blocking",
                     "previewAudioUrl",
                     `/releases/${releaseWorld.slug}/board#tracks`
@@ -1555,8 +1556,11 @@ async function saveOpportunityChange(record, user, update) {
     return saved;
 }
 
+const publicCreatorUniverse = require('../lib/publicCreatorUniverse').createPublicCreatorUniverse({CreativeProfile,User,ReleaseWorld,ReleaseTrack,ReleaseAsset,CommerceMedia:require('../models/CommerceMedia'),CommerceOffering:require('../models/CommerceOffering'),CommerceProvider:require('../models/CommerceProvider')});
 const intelligenceResolvers = require('../lib/intelligenceResolvers')(requireCreator);
 module.exports = {
+    CreativeProfile: { publicUniverseHref: profile => profile.isPublic ? publicCreatorUniverse.href({ownerId:profile.ownerId,creativeProfileId:profile._id||profile.id}) : null },
+    ReleaseWorld: { artistUniverseIncluded: (world,_,{user}) => user?.id && String(user.id)===String(world.ownerId) ? world.artistUniverseIncluded : null, publicCreatorHref: world => publicCreatorUniverse.href(world) },
     AudioFeatureProfile: { generatedAt: profile => new Date(profile.generatedAt).toISOString() },
     HypothesisResponseEvent: { at: event => new Date(event.at).toISOString() },
     SongLyrics: { updatedAt: lyrics => lyrics.updatedAt ? new Date(lyrics.updatedAt).toISOString() : null },
@@ -1570,6 +1574,8 @@ module.exports = {
     },
     CreativeRealmDecision: { at: event => new Date(event.at).toISOString() },
     ReleaseTrack: {
+        artistUniverseIncluded: (track,_,{user}) => user?.id && String(user.id)===String(track.ownerId) ? track.artistUniverseIncluded : null,
+        publicCreatorHref: track => publicCreatorUniverse.href(track),
         lyrics: (track, _, { user }) => user?.id && String(user.id) === String(track.ownerId) ? (track.lyrics || { text: '', status: 'DRAFT' }) : null,
         lyricsUpdatedAt: (track, _, { user }) => user?.id && String(user.id) === String(track.ownerId) && track.lyrics?.updatedAt ? new Date(track.lyrics.updatedAt).toISOString() : null,
         songMoments: (track, _, { user }) => user?.id && String(user.id) === String(track.ownerId) ? [...(track.songMoments || [])].sort((a,b)=>a.timeSeconds-b.timeSeconds) : null,
@@ -1622,6 +1628,8 @@ module.exports = {
     Query: {
         myCreativeExperiments: async (_, args, { user }) => { requireCreator(user); return require("../lib/creativeExperiments").list(user.id); },
         myCreativePaths: async (_, args, { user }) => { requireCreator(user); return (await require("../lib/creativePaths").list(user.id)).map(p=>({...p,id:String(p._id)})); },
+        myArtistFeaturedWorldIds: async (_, args, {user}) => { requireCreator(user); return require("../lib/artistFeaturedWorlds").list(User,user.id); },
+        myProjectPins: async (_, args, {user}) => { requireCreator(user); return require("../lib/projectPins").list(User,user.id); },
         myIntelligenceHiddenTrackIds: async (_, args, { user }) => { requireCreator(user); return require("../lib/intelligenceCollection").listHidden(user.id); },
         myCreativeDirections: async (_, args, { user }) => { requireCreator(user); return require("../lib/creativeDirection").list(user.id); },
         myAudioProfiles: async (_, args, { user }) => { requireCreator(user); return require("../lib/audioFeatures").list(user.id); },
@@ -1652,6 +1660,7 @@ module.exports = {
                 return rank(a) - rank(b);
             });
         },
+        publicCreatorUniverse: (_, { creatorId }) => publicCreatorUniverse.get(creatorId),
         getShareableTrack: async (_, { id }) => {
             const track = await ReleaseTrack.findOne({ _id: id, ...publicCatalogFilter, status: { $ne: 'archived' }, visibility: { $in: ['public','listed'] } });
             if (!track) return null;
@@ -2433,6 +2442,8 @@ module.exports = {
         deleteCreativeExperiment: async (_, { id }, { user }) => { requireCreator(user); return require("../lib/creativeExperiments").remove(user.id, id); },
         saveCreativePath: async (_, { input }, { user }) => { requireCreator(user); return (await require("../lib/creativePaths").save(user.id,input)).map(p=>({...p,id:String(p._id)})); },
         removeCreativePath: async (_, { id }, { user }) => { requireCreator(user); return (await require("../lib/creativePaths").remove(user.id,id)).map(p=>({...p,id:String(p._id)})); },
+        setMyArtistFeaturedWorldIds: async (_, {ids,expectedIds}, {user}) => { requireCreator(user); return require("../lib/artistFeaturedWorlds").save(User,ReleaseWorld,user.id,ids,expectedIds); },
+        setMyProjectPins: async (_, {ids,expectedIds}, {user}) => { requireCreator(user); return require("../lib/projectPins").save(User,ReleaseWorld,user.id,ids,expectedIds); },
         setIntelligenceInclusion: async (_, { trackId, included }, { user }) => { requireCreator(user); return require("../lib/intelligenceCollection").setIncluded(user.id, { trackId, included }); },
         saveCreativeDirection: async (_, { input }, { user }) => { requireCreator(user); return require("../lib/creativeDirection").save(user.id, input); },
         resetCreativeDirections: async (_, args, { user }) => { requireCreator(user); return require("../lib/creativeDirection").reset(user.id); },
@@ -4219,6 +4230,14 @@ module.exports = {
             const track = await ReleaseTrack.findOneAndUpdate({ _id: id, ownerId: user.id }, enabled ? { $addToSet: { creativeSignals: signal } } : { $pull: { creativeSignals: signal } }, { new: true, runValidators: true });
             if (!track) throw new Error('Release track not found.');
             return track;
+        },
+        setTrackArtistPresentation: async (_, {id,included,expectedUpdatedAt}, {user}) => {
+            requireCreator(user);
+            return setArtistPresentation(ReleaseTrack,user.id,id,included,expectedUpdatedAt);
+        },
+        setWorldArtistPresentation: async (_, {id,included,expectedUpdatedAt}, {user}) => {
+            requireCreator(user);
+            return setArtistPresentation(ReleaseWorld,user.id,id,included,expectedUpdatedAt);
         },
         updateReleaseTrack: async (_, { id, input }, { user }) => {
             requireCreator(user);

@@ -3,3 +3,4 @@
 @media(prefers-reduced-motion:reduce){.creator-navigation *{scroll-behavior:auto;transition:none}}
 
 .creator-commercial-status p{font-size:12px;line-height:1.5;color:#adb6c5;padding:0 12px;overflow-wrap:anywhere}.creator-commercial-status button{min-height:44px;padding:8px 12px;margin-top:8px;border:1px solid #d5bc7d35;border-radius:9px;color:#efdbac;text-align:left}
+.public-universe-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0;color:#e6d4af}.public-universe-links a,.public-universe-links button{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border:1px solid #e6d4af40;border-radius:10px}.public-universe-links :focus-visible{outline:2px solid #e6d4af;outline-offset:3px}.public-universe-links span{font-size:12px}.public-universe-links input{min-width:0;max-width:100%;padding:10px;background:#101827}

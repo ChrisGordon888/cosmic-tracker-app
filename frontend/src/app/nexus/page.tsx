@@ -35,6 +35,7 @@ import '@/styles/nexus.css';
 
 const FEATURED_RELEASE_WORLD_FIELDS = gql`
     fragment FeaturedReleaseWorldFields on ReleaseWorld {
+        publicCreatorHref
         id
         title
         slug
@@ -122,6 +123,7 @@ const GET_PUBLIC_FEATURED_SIGNAL = gql`
 `;
 
 interface NexusFeaturedReleaseWorld {
+    publicCreatorHref?: string | null;
     id: string;
     title: string;
     slug: string;
@@ -884,6 +886,7 @@ export default function CosmicNexusHub() {
                                 <p className="text-secondary text-sm md:text-base max-w-2xl mx-auto mb-5 leading-relaxed">
                                     {getFeaturedReleaseSummary(creatorFeaturedRelease)}
                                 </p>
+                                    {creatorFeaturedRelease.publicCreatorHref && <Link href={creatorFeaturedRelease.publicCreatorHref}>Explore the artist’s universe →</Link>}
 
                                 <div className="flex flex-wrap justify-center gap-2.5 mb-3">
                                     <button

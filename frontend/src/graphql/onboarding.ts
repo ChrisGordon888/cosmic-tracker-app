@@ -48,7 +48,9 @@ export type ActivateMyCreatorAccountData = {
 export const GET_CREATOR_ONBOARDING_PROFILE = gql`
     query GetCreatorOnboardingProfile {
         getCreatorOnboardingProfile {
+            publicUniverseHref
             id
+            ownerId
             artistName
             slug
             displayName
@@ -67,6 +69,7 @@ export const SAVE_CREATOR_ONBOARDING_PROFILE = gql`
         $input: CreatorOnboardingProfileInput!
     ) {
         saveCreatorOnboardingProfile(input: $input) {
+            publicUniverseHref
             id
             artistName
             slug
@@ -241,7 +244,9 @@ export const GET_CREATOR_ONBOARDING_REVIEW = gql`
             trackId
         }
         getCreatorOnboardingProfile {
+            publicUniverseHref
             id
+            ownerId
             artistName
             slug
             displayName
@@ -339,6 +344,8 @@ export type CreatorOnboardingProgressData = {
 
 
 export type CreatorOnboardingProfile = {
+    publicUniverseHref?: string | null;
+    ownerId: string;
     id: string;
     artistName: string;
     slug: string;

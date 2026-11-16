@@ -41,6 +41,7 @@ const ReleaseWorldSchema = new mongoose.Schema(
     },
 
     publicCanon: { type: Boolean },
+    artistUniverseIncluded: { type: Boolean },
     isFeatured: { type: Boolean, default: false, index: true },
 
     oneLineSummary: { type: String, default: "" },

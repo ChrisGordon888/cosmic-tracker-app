@@ -2,6 +2,7 @@
 
 import { publicWorldHref } from '@/lib/releaseSharing';
 import Link from 'next/link';
+import PublicUniverseLinks from '@/components/creator/PublicUniverseLinks';
 import { gql, useMutation, useQuery } from '@apollo/client';
 import { useSession } from 'next-auth/react';
 import '@/styles/creator.css';
@@ -14,6 +15,7 @@ import { activeCreatorProjects, hasWorkshopProject, creatorWorkshopAction, CREAT
 const CREATOR_HOME_QUERY = gql`
   query CreatorHome {
     myCreativeProfiles {
+      publicUniverseHref
       id
       artistName
       slug
@@ -81,6 +83,7 @@ const SET_FEATURED_RELEASE_WORLD = gql`
 `;
 
 type CreativeProfile = {
+    publicUniverseHref?: string | null;
     id: string;
     artistName: string;
     slug: string;
@@ -425,6 +428,7 @@ export default function CreatorDashboardPage() {
                                 : 'Capture music in your Library first, or create a Single, EP, Album, or other Release World when you already know the direction.'}
                         </p>
 
+                        <PublicUniverseLinks href={profiles.find(profile => profile.publicUniverseHref)?.publicUniverseHref} />
                         <div className="creator-hero-actions">
                             {commandLinks.map((link) => (
                                 <Link

@@ -7,8 +7,8 @@ export const INTELLIGENCE_SOURCES=gql`
   myCreativePaths { id a b note }
   myCreativeDirections { targetId value }
   myHypothesisFeedback { hypothesisKey response note statement engineVersion evidenceHash updatedAt history { response note at } }
-  myCatalogTracks { slug nexusReviewStatus realmFinderScores { realm303 realm202 realm101 realm55 realm44 realm0 } realmFinderSuggestedRealmId realmFinderSecondaryRealmId lyricsUpdatedAt songMoments { id timeSeconds endTimeSeconds type label note lyricExcerpt createdAt updatedAt } creatorContext { meaning emotionalStart emotionalEnd referenceNotes creatorRole } id ownerId title artworkUrl releaseWorldId trackNumber realmId creativeSignals realmFinderSignals mood hook notes bpm keySignature role isFocusTrack visibility publicCanon status catalogTreatment updatedAt }
-  myReleaseWorlds { id ownerId title slug story oneLineSummary status updatedAt }
+  myCatalogTracks { artistUniverseIncluded playbackStatus accessTier audioUrl previewAudioUrl unlockDate dropDate  slug nexusReviewStatus realmFinderScores { realm303 realm202 realm101 realm55 realm44 realm0 } realmFinderSuggestedRealmId realmFinderSecondaryRealmId lyricsUpdatedAt songMoments { id timeSeconds endTimeSeconds type label note lyricExcerpt createdAt updatedAt } creatorContext { meaning emotionalStart emotionalEnd referenceNotes creatorRole } id ownerId title artworkUrl releaseWorldId trackNumber realmId creativeSignals realmFinderSignals mood hook notes bpm keySignature role isFocusTrack visibility publicCanon status catalogTreatment updatedAt }
+  myReleaseWorlds { visibility  id ownerId title slug story oneLineSummary status updatedAt }
  }
 `;
 

@@ -1,0 +1,292 @@
+.artist-universe{max-width:1240px;margin:auto;padding:32px 24px 180px;color:#e9edf5}.artist-universe section{margin:64px 0;scroll-margin-top:90px}.artist-universe h1{font-size:clamp(42px,8vw,92px);line-height:1.05;letter-spacing:-.05em;margin:20px 0}.artist-universe h2{font-size:clamp(25px,4vw,38px);letter-spacing:-.025em}.artist-universe h3{font-size:22px}.artist-universe button,.artist-pills a{min-height:44px;border:1px solid #c4d6f02b;border-radius:24px;padding:10px 18px;background:#101827;color:#e0e9f6}.artist-universe :focus-visible{outline:2px solid #dceaff;outline-offset:5px}.artist-universe button[aria-pressed=true]{background:#27374b;border-color:#becde4}.artist-identity{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;min-height:380px;padding:64px 40px;background:radial-gradient(ellipse at 80% 20%,#39465d55,transparent 70%),#0b101c}.artist-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.22;z-index:-1}.artist-avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;margin-top:24px}.artist-eyebrow{font-size:11px;letter-spacing:.17em;text-transform:uppercase;color:#b6c7df}.artist-tagline{font-size:23px;max-width:650px}.artist-bio{white-space:pre-line;line-height:1.8;max-width:700px;margin:24px 0;color:#aebace}.artist-muted{color:#aab8cc;line-height:1.7;margin:16px 0}.artist-pills{display:flex;gap:10px;overflow-x:auto;padding:12px 3px}.artist-pills>*{white-space:nowrap;flex-shrink:0}.artist-section-heading{display:flex;justify-content:space-between;gap:16px;align-items:center}.artist-view{display:flex;gap:6px}.artist-search{display:block;font-size:13px;color:#b6c7df;margin:16px 0}.artist-search input{display:block;width:100%;background:#0c1421;border:1px solid #c4d6f02b;border-radius:12px;padding:14px;color:white;margin-top:8px}.artist-atlas{position:relative;aspect-ratio:800/440;border:1px solid #c4d6f01f;border-radius:28px;background:radial-gradient(ellipse at center,#22324870,#090f1b 75%);overflow:hidden}.artist-atlas svg{position:absolute;width:100%;height:100%}.artist-atlas-heart{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:170px;text-align:center;display:grid;gap:10px}.artist-atlas-heart span{font-size:10px;text-transform:uppercase;color:#8c9eb9}.artist-atlas-heart strong{font-size:22px}.artist-atlas-heart a{font-size:13px;text-decoration:underline}.artist-universe .artist-orb{position:absolute;transform:translate(-50%,-50%);width:130px;background:#0b1424ed;border-radius:14px;font-size:12px;padding:10px;display:grid;justify-items:center;gap:7px}.artist-orb span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.artist-orb-light{width:12px;height:12px;border-radius:50%;box-shadow:0 0 20px currentColor}.artist-listening{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px;background:#101927;border-radius:20px;margin:20px 0}.artist-listening>div:last-child{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.artist-listening p{color:#aab8cc;font-size:13px}.artist-song-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.artist-song-list button{text-align:left;border-radius:12px;display:grid;gap:4px;overflow-wrap:anywhere}.artist-song-list small{font-size:11px;color:#acbad0}.artist-worlds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:24px}.artist-world{background:#101723;border:1px solid #c4d6f01f;border-radius:20px;overflow:hidden}.artist-world>img,.artist-world-placeholder{width:100%;aspect-ratio:1;object-fit:cover}.artist-world-placeholder{display:grid;place-items:center;font-size:90px;color:#8c9eb9;background:radial-gradient(#2b3d57,#101723)}.artist-world>div:last-child{padding:22px}.artist-world p{color:#acbad0;margin:12px 0}.artist-empty{padding:32px;border:1px dashed #c4d6f02b;border-radius:18px;color:#aab8cc}.artist-worlds .media-feature{min-width:0}
+@media(max-width:700px){.artist-universe{padding:18px 16px 180px}.artist-identity{padding:32px 22px;min-height:320px}.artist-worlds,.artist-song-list{grid-template-columns:1fr}.artist-atlas{aspect-ratio:auto;height:430px}.artist-atlas svg{display:none}.artist-atlas-heart{top:50%;width:110px}.artist-atlas-heart strong{font-size:16px}.artist-universe .artist-orb{width:95px;padding:7px;min-height:48px}.artist-universe .artist-orb:nth-of-type(n+7){display:none}.artist-listening{align-items:flex-start;flex-direction:column}.artist-section-heading{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.artist-universe *{scroll-behavior:auto;animation:none;transition:none}}
+/* Artist chamber: reuse projected orbital geometry, retain static interactive targets. */
+.artist-identity{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center;min-height:560px;background:radial-gradient(ellipse at 65% 15%,#62769535,transparent 65%),#0b101c}.artist-hero-image{opacity:.16;filter:blur(3px);transform:scale(1.03)}.artist-identity h1{font-size:clamp(40px,6vw,76px)}.artist-featured{border:1px solid #dbe7ff20;border-radius:22px;overflow:hidden;background:#0b111bd9;box-shadow:0 28px 70px #0008;transform:rotate(2deg)}.artist-featured>img{width:100%;aspect-ratio:1.25;object-fit:cover}.artist-featured>div:last-child{padding:24px}.artist-featured h2{font-size:26px}.artist-featured p:not(.artist-eyebrow){color:#aab8cc;line-height:1.5;margin-top:10px}.artist-featured-symbol{display:grid;place-items:center;aspect-ratio:1.25;font-size:120px;color:#b9cbe2;background:radial-gradient(#30425e,#101725)}.artist-featured-empty{padding:40px;border:1px solid #c4d6f02b;border-radius:24px;color:#bdcee4}.artist-selected-art{width:100px;height:100px;object-fit:cover;border-radius:16px}.artist-listening>div{min-width:0}.artist-listening h3{overflow-wrap:anywhere}
+.artist-stage-caption{padding:14px 24px;color:#b4c4d6;font-size:12px;line-height:1.6;text-align:center}
+@media(max-width:850px){.artist-identity{grid-template-columns:1fr;gap:30px}.artist-featured{transform:none;max-width:440px}}
+@media(max-width:600px){.artist-listening{display:flex;flex-direction:column}.artist-selected-art{width:72px;height:72px}.artist-universe section{margin:44px 0}}
+/* Public adapter for Intelligence's architectural environment and shared Three.js renderer. */
+.artist-spatial-stage{position:relative;isolation:isolate;overflow:hidden;border:1px solid #b6ccdf35;border-radius:28px;background:#070b12;min-width:0}
+/* Desktop Atlas controls: scene first, secondary preferences tucked away. */
+@media (min-width: 601px) {
+  .artist-spatial-toolbar { padding: 22px 26px 10px; align-items: flex-start; }
+  .artist-spatial-toolbar > .artist-spatial-heading { display: grid; gap: 5px; min-width: 0; }
+  .artist-spatial-heading .artist-spatial-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #9eb8d4; }
+  .artist-spatial-heading strong { color: #e9f1fa; font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
+  .artist-spatial-toolbar > .artist-spatial-actions { display: flex; align-items: flex-start; gap: 10px; }
+  .artist-spatial-actions .artist-recenter-action { border-color: #a0cbef60; background: #17283b; }
+  .artist-display-options { position: relative; margin: 0 !important; }
+  .artist-display-options > summary { min-height: 44px; padding: 11px 14px; border: 1px solid #c4d6f02b; border-radius: 24px; background: #101a29c9; color: #b5c8dc; font-size: 12px; cursor: pointer; list-style: none; }
+  .artist-display-options > summary::-webkit-details-marker { display: none; }
+  .artist-display-options > summary::after { content: " ▾"; }
+  .artist-display-options[open] > summary::after { content: " ▴"; }
+  .artist-display-options-panel { position: absolute; top: calc(100% + 8px); right: 0; width: 240px; z-index: 8; display: grid; gap: 9px; padding: 12px; border: 1px solid #9ab4d055; border-radius: 14px; background: #0e192a; box-shadow: 0 16px 32px #0009; }
+  .artist-display-options-panel button { width: 100%; }
+  .artist-display-options-panel small { font-size: 11px; line-height: 1.5; color: #aabdd1; }
+  .artist-realm-navigation { padding: 12px 26px 10px; }
+  .artist-spatial-help { padding-inline: 26px; }
+}
+.artist-spatial-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:20px;flex-wrap:wrap}.artist-spatial-toolbar>div{display:flex;gap:8px}.artist-spatial-toolbar span{font-size:13px;color:#d3e2ee}.artist-spatial-toolbar button{font-size:12px;background:#101a29c9}.artist-spatial-help{font-size:12px;color:#b4c4d6;padding:0 20px;line-height:1.7}.artist-spatial-canvas{height:610px;position:relative}.artist-spatial-canvas .universe-canvas{position:absolute;inset:0}.artist-spatial-canvas canvas{display:block;touch-action:pan-y}.artist-spatial-canvas .universe-label-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}.artist-spatial-canvas .universe-label-layer button{position:absolute;left:0;top:0;pointer-events:auto;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;border-radius:12px;background:#0a1424e8;padding:8px 12px;min-height:44px}.artist-spatial-canvas .universe-song-label[data-selected=true]{background:#304b65ed;outline:1px solid #d8ebff}.artist-spatial-canvas .universe-song-label[data-playback=Playing]{box-shadow:0 0 22px #adcbf350}.artist-spatial-canvas .universe-path-label{color:#bfcada;font-size:10px!important;pointer-events:none!important;min-height:24px!important}.artist-spatial-fallback{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:24px 16px}.artist-universe .artist-spatial-fallback .artist-stage-song{position:static;transform:none;width:auto;min-width:0;min-height:180px;background:#0b1529b8;border:1px solid var(--song-color);display:grid;justify-items:center;padding:16px;gap:8px;border-radius:20px}.artist-spatial-fallback .artist-stage-song img{width:64px;height:64px;object-fit:cover;border-radius:14px}.artist-spatial-fallback .artist-stage-song>span{font-size:32px;color:var(--song-color)}.artist-spatial-fallback .artist-stage-song strong{white-space:normal;overflow-wrap:anywhere}.artist-spatial-fallback .artist-stage-song small{font-size:11px}.artist-spatial-pages{display:flex;align-items:center;justify-content:center;gap:16px;padding:12px}.artist-spatial-stage button:disabled{opacity:.55}.artist-catalog details{margin:12px 0}.artist-catalog summary{cursor:pointer;min-height:44px;padding:12px 0;color:#b4c4d6}.artist-spatial-stage .artist-stage-caption{color:#d1dfed}.artist-spatial-stage :focus-visible{outline:2px solid white;outline-offset:3px}
+@media(max-width:600px){.artist-spatial-toolbar{padding:16px}.artist-spatial-toolbar>div{flex-wrap:wrap}.artist-spatial-stage{border-radius:20px}.artist-spatial-help{padding:0 16px}}
+
+.artist-spatial-stage{background:radial-gradient(ellipse at 50% 40%,#23364c88,transparent 65%),linear-gradient(145deg,#090f1c,#171d28 55%,#060a13)}.artist-realm-navigation{display:flex;gap:8px;overflow-x:auto;padding:8px 20px}.artist-realm-navigation button{flex-shrink:0;white-space:nowrap;font-size:11px;border-color:var(--song-color);background:#101725;min-height:44px}.artist-realm-navigation small{margin-left:5px;color:#b8c4d5}.artist-spatial-canvas .universe-artist-label{color:#e4edf8;background:transparent!important;border:0;font-size:16px!important;max-width:220px!important;white-space:normal!important;text-align:center;letter-spacing:.08em}.artist-mobile-identity{display:flex;align-items:center;justify-content:center;gap:12px;padding:20px;font-size:20px}.artist-mobile-identity img{width:64px;height:64px;object-fit:cover;border-radius:50%}.artist-song-list>div{min-width:0}.artist-song-list button{width:100%}.artist-song-list a{display:inline-block;font-size:12px;padding:12px}.artist-spatial-fallback button[data-playback=Playing]{box-shadow:0 0 24px color-mix(in srgb,var(--song-color) 35%,transparent)}.artist-spatial-fallback button:disabled{opacity:.5;cursor:default}.artist-spatial-canvas .universe-song-label:disabled{opacity:.4!important;cursor:default}
+
+/* Listening-first identity: approved profile imagery, without a duplicate featured World hero. */
+.artist-identity.artist-identity-compact{display:block;min-height:0;padding:24px 28px}.artist-identity-compact h1{font-size:clamp(30px,5vw,48px);margin:12px 0}.artist-identity-compact .artist-avatar{float:right;width:64px;height:64px;margin:0 0 12px 20px}.artist-identity-compact .artist-bio{margin:12px 0;line-height:1.6}.artist-identity-compact .artist-tagline{font-size:18px}.artist-identity-compact .artist-pills{padding-bottom:0}.artist-universe #music .artist-catalog{margin-top:28px}.artist-world .artist-pills{flex-wrap:wrap;overflow:visible}.artist-universe button:disabled{opacity:.5;cursor:not-allowed}
+
+.artist-world>img,.artist-world-placeholder{aspect-ratio:1.3}.artist-world-tracklist{margin-top:16px}.artist-world-tracklist summary{cursor:pointer;padding:12px 0;min-height:44px}.artist-world-tracklist ol{list-style:none;padding:0}.artist-world-tracklist button{width:100%;text-align:left;border-radius:12px;margin:4px 0;display:grid;gap:4px;overflow-wrap:anywhere}.artist-world-tracklist small{color:#aab8cc}
+
+/* V1.11: Atlas first; discovery and the complete World catalog stay compact. */
+.artist-catalog > details {margin:16px 0;padding:12px 16px;border:1px solid #b7c6db26;border-radius:16px;}
+.artist-catalog > details > summary,.artist-all-worlds > summary {cursor:pointer;min-height:44px;padding:12px 0;}
+.artist-catalog > details label {display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px;}
+.artist-catalog > details .artist-search {display:flex;margin:8px 0;}
+.artist-catalog select,.artist-all-worlds input {max-width:100%;padding:10px;background:#101927;color:#e2e8f0;border:1px solid #b7c6db44;border-radius:10px;}
+.artist-featured-shelf {display:flex;gap:16px;overflow-x:auto;padding:8px 0 16px;scroll-snap-type:x proximity;}
+.artist-featured-shelf > .artist-world {flex:0 0 clamp(220px,26vw,300px);scroll-snap-align:start;min-width:0;}
+.artist-world-placeholder {font-size:clamp(18px,2.4vw,28px);line-height:1.3;padding:20px;text-align:center;overflow-wrap:anywhere;letter-spacing:-.02em;}
+.artist-all-worlds {margin-top:24px;border-top:1px solid #b7c6db26;padding-top:12px;}
+.artist-worlds-compact .artist-world > img,.artist-worlds-compact .artist-world-placeholder {aspect-ratio:2;}
+.artist-worlds-compact .artist-world > div:last-child {padding:14px;}
+.artist-worlds-compact h3 {font-size:1.1rem;overflow-wrap:anywhere;}
+.artist-worlds-compact .artist-world p {font-size:.8rem;}
+.artist-worlds-compact {align-items:start;}
+.artist-all-worlds label {display:block;margin:12px 0;}
+.artist-all-worlds input {display:block;width:100%;margin-top:8px;}
+@media(max-width:600px){.artist-featured-shelf > .artist-world{flex-basis:78vw;max-width:290px;}.artist-catalog > details label{display:flex;margin:8px 0;}.artist-catalog .artist-view{flex-wrap:wrap;}}
+.artist-song-list[hidden] {display:none;}
+
+/* V1.11.1: the featured carousel is visually distinct from the remaining catalog. */
+.artist-featured-shelf > .artist-world {flex-basis:clamp(260px,30vw,340px);}
+.artist-worlds-compact {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.artist-worlds-compact .artist-world {display:grid;grid-template-columns:88px minmax(0,1fr);align-items:start;}
+.artist-worlds-compact .artist-world > img,.artist-worlds-compact .artist-world-placeholder {width:88px;min-height:88px;aspect-ratio:1;}
+.artist-worlds-compact .artist-world-placeholder {padding:10px;font-size:14px;}
+.artist-worlds-compact .artist-world > div:last-child {min-width:0;}
+.artist-worlds-compact .artist-world .artist-pills {gap:6px;}
+.artist-owner-hint {padding:12px 0;color:#b6c7df;}
+@media(max-width:850px){.artist-worlds-compact{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:600px){.artist-featured-shelf > .artist-world{flex-basis:78vw;}.artist-worlds-compact .artist-world{grid-template-columns:72px minmax(0,1fr);}.artist-worlds-compact .artist-world > img,.artist-worlds-compact .artist-world-placeholder{width:72px;min-height:72px;}.artist-worlds-compact .artist-world .artist-pills>*{white-space:normal;}}
+
+/* World presentation only. Explore Music and Atlas styles remain unchanged. */
+#worlds {min-width:0;max-width:100%;}
+.artist-featured-shelf {max-width:100%;min-width:0;align-items:flex-start;gap:20px;padding:12px 2px 20px;overscroll-behavior-x:contain;scroll-padding-inline:2px;}
+.artist-featured-shelf:focus-visible {outline:2px solid #b8c9ed;outline-offset:4px;border-radius:16px;}
+.artist-featured-shelf > .artist-world {flex:0 0 clamp(270px,30vw,350px);max-width:calc(100% - 12px);}
+.artist-featured-shelf .artist-world h3 {font-size:1.3rem;line-height:1.35;overflow-wrap:anywhere;}
+.artist-featured-shelf .artist-world > div:last-child > p:not(.artist-eyebrow) {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;}
+.artist-worlds-compact {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px;}
+.artist-worlds-compact .artist-world {min-width:0;height:auto;align-self:start;border-radius:14px;}
+.artist-worlds-compact .artist-world > img,.artist-worlds-compact .artist-world-placeholder {height:88px;min-height:0;object-fit:cover;}
+.artist-worlds-compact .artist-world-placeholder {height:auto;min-height:88px;}
+.artist-worlds-compact .artist-world > div:last-child {padding:12px;overflow-wrap:anywhere;}
+.artist-worlds-compact .artist-world h3 {margin:4px 0;font-size:1rem;line-height:1.4;}
+.artist-worlds-compact .artist-world .artist-eyebrow {font-size:.65rem;margin:0 0 6px;}
+.artist-worlds-compact .artist-world > div:last-child > p:not(.artist-eyebrow) {margin:6px 0;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+.artist-worlds-compact .artist-world .artist-pills {margin:0;padding:6px 0;gap:6px;}
+.artist-worlds-compact .artist-world .artist-pills > * {white-space:normal;min-height:44px;font-size:.8rem;padding:10px;}
+.artist-worlds-compact .artist-world-tracklist {margin-top:4px;}
+.artist-worlds-compact .artist-world-tracklist summary {font-size:.8rem;padding:10px 0;}
+.artist-worlds-compact .artist-world-tracklist button {min-width:0;white-space:normal;}
+.artist-all-worlds {margin-top:28px;padding-top:16px;}
+@media(max-width:850px){.artist-worlds-compact{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:600px){.artist-featured-shelf{gap:14px;}.artist-featured-shelf > .artist-world{flex-basis:82%;}.artist-worlds-compact .artist-world > img{height:72px;}.artist-worlds-compact .artist-world-placeholder{min-height:72px;}.artist-worlds-compact .artist-world > div:last-child{padding:10px;}}
+
+/* Manual World layout refinement — scoped to Release Worlds only */
+
+.artist-universe #worlds {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.artist-universe #worlds > section {
+  margin: 24px 0 32px;
+}
+
+.artist-universe #worlds h2 {
+  margin-bottom: 20px;
+}
+
+.artist-universe #worlds h3 {
+  overflow-wrap: anywhere;
+}
+
+/* Featured Worlds — larger, artwork-led horizontal shelf */
+.artist-universe #worlds .artist-featured-shelf {
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 12px 2px 20px;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+
+.artist-universe #worlds .artist-featured-shelf > .artist-world {
+  flex: 0 0 clamp(260px, 29vw, 330px);
+  max-width: calc(100% - 8px);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.artist-universe #worlds .artist-featured-shelf .artist-world > img,
+.artist-universe #worlds .artist-featured-shelf .artist-world-placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.25;
+  height: auto;
+  object-fit: cover;
+}
+
+.artist-universe #worlds .artist-featured-shelf .artist-world > div:last-child {
+  min-width: 0;
+  padding: 18px;
+}
+
+/* Remaining Worlds — independent compact columns without stretched grid rows. */
+.artist-universe #worlds .artist-worlds-compact {
+  display: block;
+  column-count: 2;
+  column-gap: 12px;
+  margin-top: 18px;
+}
+
+.artist-universe #worlds .artist-worlds-compact .artist-world {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 12px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  border-radius: 14px;
+}
+
+.artist-universe #worlds .artist-worlds-compact .artist-world > img,
+.artist-universe #worlds .artist-worlds-compact .artist-world-placeholder {
+  width: 76px;
+  height: 76px;
+  min-height: 0;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.artist-universe #worlds .artist-worlds-compact .artist-world-placeholder {
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.artist-universe #worlds .artist-worlds-compact .artist-world > div:last-child {
+  min-width: 0;
+  padding: 12px;
+}
+
+.artist-universe #worlds .artist-worlds-compact h3 {
+  font-size: 15px;
+  line-height: 1.35;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.artist-universe #worlds .artist-worlds-compact .artist-world > div:last-child > p:not(.artist-eyebrow) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.artist-universe #worlds .artist-world .artist-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow: visible;
+}
+
+.artist-universe #worlds .artist-worlds-compact .artist-pills > * {
+  flex-shrink: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  padding: 9px 11px;
+}
+
+.artist-universe #worlds .artist-all-worlds {
+  margin-top: 28px;
+  padding-top: 16px;
+}
+
+/* Responsive layouts */
+@media (max-width: 850px) {
+  .artist-universe #worlds .artist-worlds-compact {
+    column-count: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .artist-universe #worlds .artist-featured-shelf {
+    gap: 12px;
+  }
+
+  .artist-universe #worlds .artist-featured-shelf > .artist-world {
+    flex-basis: 82%;
+  }
+
+  .artist-universe #worlds .artist-worlds-compact .artist-world {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+
+  .artist-universe #worlds .artist-worlds-compact .artist-world > img,
+  .artist-universe #worlds .artist-worlds-compact .artist-world-placeholder {
+    width: 68px;
+    height: 68px;
+  }
+}
+
+/* Mobile listening-first layout: the full catalog replaces the redundant Atlas stage. */
+@media (max-width: 600px) {
+  .artist-universe .artist-catalog > .artist-section-heading,
+  .artist-universe .artist-catalog > .artist-muted,
+  .artist-universe .artist-catalog > .artist-spatial-stage,
+  .artist-universe .artist-catalog > .artist-listening {
+    display: none;
+  }
+
+  .artist-universe #music .artist-catalog { margin-top: 18px; }
+  .artist-universe .artist-catalog > #artist-explore-music {
+    margin: 0;
+    scroll-margin-top: 90px;
+  }
+  .artist-universe .artist-catalog > #artist-explore-music > summary {
+    font-size: 1.2rem;
+    font-weight: 650;
+    color: #e9edf5;
+  }
+}
+
+/* Mobile catalog polish: quick listening first, World filter optional. */
+.artist-mobile-world-filter { display: none; }
+@media (max-width: 600px) {
+  .artist-universe #artist-explore-music .artist-catalog-controls { display: grid; gap: 12px; margin: 14px 0 20px; }
+  .artist-universe #artist-explore-music .artist-catalog-controls .artist-search { margin: 0; display: block; }
+  .artist-universe #artist-explore-music .artist-catalog-controls .artist-search input { margin-top: 7px; }
+  .artist-universe #artist-explore-music .artist-catalog-filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .artist-universe #artist-explore-music .artist-catalog-filter-row label { display: grid; min-width: 0; gap: 6px; font-size: 12px; color: #b6c7df; }
+  .artist-universe #artist-explore-music .artist-catalog-filter-row select,
+  .artist-universe #artist-explore-music .artist-mobile-world-filter select { width: 100%; min-width: 0; min-height: 44px; padding: 9px 10px; border-radius: 11px; border: 1px solid #c4d6f02b; background: #0c1421; color: #e9edf5; }
+  .artist-universe #artist-explore-music .artist-mobile-world-filter { display: block; margin: 0; border: 0; padding: 0; }
+  .artist-universe #artist-explore-music .artist-mobile-world-filter > summary { cursor: pointer; color: #aebed4; font-size: 12px; min-height: 32px; padding: 6px 0; }
+  .artist-universe #artist-explore-music .artist-mobile-world-filter label { display: grid; gap: 6px; margin: 6px 0 0; color: #b6c7df; font-size: 12px; }
+  .artist-universe #artist-explore-music .artist-clear-filters { justify-self: start; font-size: 12px; min-height: 36px; padding: 7px 13px; }
+  .artist-universe #artist-explore-music .artist-song-list { margin-top: 8px; }
+}
+
+.artist-spatial-heading { min-width: 0; }
+@media (max-width: 600px) { .artist-spatial-heading strong { color: #d3e2ee; font-size: 13px; font-weight: 500; } .artist-spatial-actions { display: flex; gap: 8px; } }

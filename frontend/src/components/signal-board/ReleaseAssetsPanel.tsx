@@ -261,7 +261,7 @@ export default function ReleaseAssetsPanel({
             </div>
 
             <details className="signal-board-workspace-disclosure">
-                <summary>Register existing media by URL</summary>
+                <summary>Register existing media by URL</summary><p>Registration organizes canonical media and its usage. Existing track Audio / Master references can play without duplicate registration or upload, including allowed public Realm music paths. Registration does not grant public access or verify rights.</p>
                 <div className="signal-board-track-form-grid signal-board-track-form-grid-compact">
                     <label className="signal-board-wide-field">
                         Asset URL

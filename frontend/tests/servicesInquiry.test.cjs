@@ -29,3 +29,12 @@ test('All displayed services are accepted, non-pilot prices are uncommitted, tra
  for(const offer of load('src/lib/serviceOffers.ts').SERVICE_OFFERS){assert.equal(validateInquiry({...good,offer:offer.slug}).offer,offer.slug);if(!['not-sure','creative-direction-session'].includes(offer.slug))assert.equal(offer.price,'Scoped separately');}
  const result=await sendInquiry(validateInquiry(good),{key:'fake',from:'from',to:'to'},async()=>{throw Error('timeout');});assert.equal(result.ok,false);assert.equal(result.status,502);
 });
+
+test('Extracted inquiry client renders service selection and form without changing the server route contract',()=>{
+ const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+ const m={exports:{}};const code=ts.transpileModule(fs.readFileSync('src/components/services/ServicesInquiryClient.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
+ vm.runInNewContext(`(function(require,module,exports){${code}})`)(name=>name.endsWith('.css')?{}:name==='next/link'?{__esModule:true,default:'a'}:name==='next/navigation'?{useSearchParams:()=>new URLSearchParams('offer=creative-direction-session&intent=book')}:name==='@/components/CosmicBackground'?{__esModule:true,default:()=>null}:name==='@/lib/serviceOffers'?load('src/lib/serviceOffers.ts'):require(name),m,m.exports);
+ const html=renderToStaticMarkup(React.createElement(m.exports.default));
+ assert.match(html,/<form/);assert.match(html,/value="creative-direction-session" selected/);assert.match(html,/Send inquiry/);assert.match(html,/Back to Services/);assert.match(html,/type="email"/);
+ const route=fs.readFileSync('src/app/services/inquire/page.tsx','utf8');assert.match(route,/<ServicesInquiryClient \/>/);assert.doesNotMatch(route,/use client|force-dynamic/);
+});

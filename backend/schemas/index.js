@@ -176,6 +176,7 @@ const typeDefs = gql`
   # ========================================
 
   type CreativeProfile {
+    publicUniverseHref: String
     id: ID!
     ownerId: String!
     artistName: String!
@@ -211,6 +212,8 @@ const typeDefs = gql`
   }
 
   type ReleaseWorld {
+    artistUniverseIncluded: Boolean
+    publicCreatorHref: String
     publicCanon: Boolean
     id: ID!
     ownerId: String!
@@ -371,6 +374,8 @@ const typeDefs = gql`
   type HypothesisFeedback { statement: String history: [HypothesisResponseEvent!]  id: ID! hypothesisKey: String! subjectType: String! subjectId: ID! hypothesisType: String! engineVersion: String! evidenceHash: String! response: HypothesisResponse! note: String createdAt: String! updatedAt: String! }
   input HypothesisFeedbackInput { statement: String  subjectType: String! subjectId: ID! hypothesisType: String! engineVersion: String! evidenceHash: String! response: HypothesisResponse note: String }
   type ReleaseTrack {
+    artistUniverseIncluded: Boolean
+    publicCreatorHref: String
     lyrics: SongLyrics
     lyricsUpdatedAt: String
     songMoments: [SongMoment!]
@@ -789,9 +794,18 @@ const typeDefs = gql`
   }
 
   # 📖 Queries
+  type PublicCreatorLink { title: String! href: String! }
+  type PublicCreatorSong { id: ID! title: String! worldId: ID realmId: Int trackNumber: Int! isFocusTrack: Boolean! publicCanon: Boolean! audioUrl: String }
+  type PublicCreatorWorld { id: ID! title: String! slug: String! releaseType: String! summary: String! artwork: String href: String! }
+  type PublicCreatorMedia { id: ID! title: String! description: String! url: String! thumbnail: String topic: String! }
+  type PublicCreatorUniverse { id: ID! name: String! tagline: String! bio: String! avatarUrl: String heroUrl: String featuredWorldId: ID featuredWorldIds: [ID!]! worlds: [PublicCreatorWorld!]! tracks: [PublicCreatorSong!]! media: [PublicCreatorMedia!]! offers: [PublicCreatorLink!]! }
   type Query {
+    publicCreatorUniverse(creatorId: ID!): PublicCreatorUniverse
+
     myCreativeExperiments: [CreativeExperiment!]!
     myCreativePaths: [CreativePath!]!
+    myArtistFeaturedWorldIds: [ID!]!
+    myProjectPins: [ID!]!
     myIntelligenceHiddenTrackIds: [ID!]!
     myCreativeDirections: [CreativeDirection!]!
     myAudioProfiles: [AudioFeatureProfile!]!
@@ -887,6 +901,8 @@ const typeDefs = gql`
     deleteCreativeExperiment(id: ID!): Boolean!
     saveCreativePath(input: CreativePathInput!): [CreativePath!]!
     removeCreativePath(id: ID!): [CreativePath!]!
+    setMyArtistFeaturedWorldIds(ids: [ID!]!, expectedIds: [ID!]!): [ID!]!
+    setMyProjectPins(ids: [ID!]!, expectedIds: [ID!]!): [ID!]!
     setIntelligenceInclusion(trackId: ID!, included: Boolean!): [ID!]!
     saveCreativeDirection(input: CreativeDirectionInput!): [CreativeDirection!]!
     resetCreativeDirections: [CreativeDirection!]!
@@ -1018,6 +1034,8 @@ const typeDefs = gql`
 
     createReleaseTrack(input: ReleaseTrackInput!): ReleaseTrack!
     setTrackCreativeSignal(id: ID!, signal: String!, enabled: Boolean!): ReleaseTrack!
+    setTrackArtistPresentation(id: ID!, included: Boolean!, expectedUpdatedAt: String!): ReleaseTrack!
+    setWorldArtistPresentation(id: ID!, included: Boolean!, expectedUpdatedAt: String!): ReleaseWorld!
     updateReleaseTrack(id: ID!, input: UpdateReleaseTrackInput!): ReleaseTrack!
     deleteCatalogTrack(trackId: ID!): ReleaseTrack!
     attachTrackToReleaseWorld(trackId: ID!, releaseWorldId: ID!): ReleaseTrack!

@@ -1,8 +1,12 @@
 "use client";
 
+import { projectWorkspaceGroup, projectRealmIds, type ProjectWorkspaceView } from '@/lib/projectWorkspaceView';
+import { REALM_NAMES, REALM_COLORS, type RealmId } from '@/lib/musicRegistry';
+import {usePlatformAccess} from '@/context/PlatformAccessProvider';
 import { publicWorldHref } from '@/lib/releaseSharing';
 import { activeCreatorProjects } from "@/lib/creatorNavigation";
 
+import ArtistPresentationControl from '@/components/creator/ArtistPresentationControl';
 import ProjectCanonControl from "@/components/creator/ProjectCanonControl";
 import Link from "next/link";
 import { gql, useMutation, useQuery } from "@apollo/client";
@@ -10,6 +14,11 @@ import { signIn, useSession } from "next-auth/react";
 import { FormEvent, useMemo, useState } from "react";
 import "@/styles/creatorProjects.css";
 
+const ARTIST_FEATURES=gql`query MyArtistFeaturedWorldIds {myArtistFeaturedWorldIds}`;
+const SAVE_ARTIST_FEATURES=gql`mutation SaveArtistFeaturedWorldIds($ids:[ID!]!,$expectedIds:[ID!]!){setMyArtistFeaturedWorldIds(ids:$ids,expectedIds:$expectedIds)}`;
+const PROJECT_PINS=gql`query MyProjectPins {myProjectPins}`;
+const SAVE_PROJECT_PINS=gql`mutation SaveProjectPins($ids:[ID!]!,$expectedIds:[ID!]!){setMyProjectPins(ids:$ids,expectedIds:$expectedIds)}`;
+const PROJECT_REALMS = gql`query CreatorProjectRealms { myCatalogTracks { id releaseWorldId realmId } }`;
 const MY_CREATIVE_PROFILES = gql`
   query MyCreativeProfiles {
     myCreativeProfiles {
@@ -26,6 +35,7 @@ const MY_CREATIVE_PROFILES = gql`
 const MY_RELEASE_WORLDS = gql`
   query MyReleaseWorlds {
     myReleaseWorlds {
+      artistUniverseIncluded
       id
       title
       slug
@@ -111,6 +121,7 @@ type CreativeProfile = {
 };
 
 type ReleaseWorld = {
+  artistUniverseIncluded?:boolean|null;
   id: string;
   title: string;
   slug: string;
@@ -284,6 +295,19 @@ function getProjectTypeCopy(world: ReleaseWorld) {
 
 export default function CreatorProjectsPage() {
   const { status } = useSession();
+  const {user:creatorIdentity}=usePlatformAccess();
+  const featuresQuery=useQuery<{myArtistFeaturedWorldIds:string[]}>(ARTIST_FEATURES,{skip:status!=='authenticated',fetchPolicy:'network-only'});
+  const features=featuresQuery.data?.myArtistFeaturedWorldIds??[];
+  const [saveFeatures,{loading:featureSaving}]=useMutation(SAVE_ARTIST_FEATURES);
+  const [featureError,setFeatureError]=useState('');
+  async function changeFeatures(ids:string[]){try{setFeatureError('');await saveFeatures({variables:{ids,expectedIds:features}});await featuresQuery.refetch();}catch{setFeatureError('Could not save featured Worlds. Refresh and check eligibility before retrying.');}}
+  const pinsQuery=useQuery<{myProjectPins:string[]}>(PROJECT_PINS,{skip:status!=='authenticated',fetchPolicy:'network-only'});
+  const [savePins,{loading:pinSaving}]=useMutation(SAVE_PROJECT_PINS);
+  const [pinError,setPinError]=useState(''),[projectSearch,setProjectSearch]=useState('');
+  const pins=pinsQuery.data?.myProjectPins??[];
+  async function changePins(next:string[]){try{setPinError('');await savePins({variables:{ids:next,expectedIds:pins}});await pinsQuery.refetch();}catch{setPinError('Could not save stars. Refresh pins and retry.');}}
+  const [projectView, setProjectView] = useState<ProjectWorkspaceView>('active');
+  const projectRealms = useQuery(PROJECT_REALMS, {skip: status !== 'authenticated'});
   const [form, setForm] = useState<NewProjectForm>(initialForm);
   const [formMessage, setFormMessage] = useState("");
   const [droppingWorldId, setDroppingWorldId] = useState<string | null>(null);
@@ -313,6 +337,7 @@ export default function CreatorProjectsPage() {
 
   const releaseWorlds: ReleaseWorld[] = data?.myReleaseWorlds ?? [];
   const activeWorlds = activeCreatorProjects(releaseWorlds);
+  const visibleWorlds = activeWorlds.filter(world=>(projectView==='all'||projectView==='starred'?projectView==='all'||pins.includes(world.id):projectView==='other'?world.releaseType==='campaign':projectView==='singles'?world.releaseType==='single':projectWorkspaceGroup(world)===projectView)&&world.title.toLowerCase().includes(projectSearch.toLowerCase()));
   const archivedWorlds = releaseWorlds.filter(world => world.status === "archived");
   const creativeProfiles: CreativeProfile[] = profileData?.myCreativeProfiles ?? [];
 
@@ -428,6 +453,158 @@ export default function CreatorProjectsPage() {
     } finally {
       setDroppingWorldId(null);
     }
+  }
+
+  const sortedVisibleWorlds = [...visibleWorlds].sort((a, b) =>
+    (pins.includes(a.id) ? pins.indexOf(a.id) : 999) -
+      (pins.includes(b.id) ? pins.indexOf(b.id) : 999) ||
+    Number(b.isFeatured) - Number(a.isFeatured) ||
+    a.title.localeCompare(b.title)
+  );
+  const artworkWorlds = sortedVisibleWorlds.filter(world => Boolean(world.coverArtUrl?.trim()));
+  const titleOnlyWorlds = sortedVisibleWorlds.filter(world => !world.coverArtUrl?.trim());
+
+  function renderProjectCard(world: ReleaseWorld) {
+              const realmIds=projectRealmIds(projectRealms.data?.myCatalogTracks??[],world.id);
+              const fallbackColor=realmIds.length===1&&realmIds[0]!==null?REALM_COLORS[realmIds[0] as RealmId]:undefined;
+              const readiness = getReadinessScore(world);
+              const featuredClassName = world.isFeatured ? " is-featured" : "";
+
+              return (
+                <article
+                  className={`creator-projects-card creator-projects-release-card creator-projects-release-card-v2${featuredClassName}${!world.coverArtUrl?.trim()?" is-compact-title":""}`}
+                  key={world.id}
+                >
+                  <div className="creator-projects-release-card-topline">
+                    <button type="button" aria-pressed={pins.includes(world.id)} disabled={pinSaving||pinsQuery.loading||!!pinsQuery.error} onClick={()=>void changePins(pins.includes(world.id)?pins.filter(id=>id!==world.id):[...pins,world.id])}>{pins.includes(world.id)?'★ Starred':'☆ Star'}</button>
+                    {pins.indexOf(world.id)>0&&<button type="button" disabled={pinSaving} aria-label={`Move ${world.title} earlier in starred projects`} onClick={()=>{const next=[...pins],index=next.indexOf(world.id);[next[index-1],next[index]]=[next[index],next[index-1]];void changePins(next);}}>Move earlier</button>}
+                    <span>{world.publicCanon===true ? "Canon World" : "Release project"} · {getProjectTypeCopy(world)}</span>
+                    {world.isFeatured && <span>Your featured project</span>}
+                  </div>
+
+                  <div className="creator-projects-release-card-mainline">
+                    {world.coverArtUrl?.trim() ? (
+                      <div className="creator-projects-release-card-cover" aria-label={`${world.title} cover art`}>
+                        <img src={world.coverArtUrl} alt={`${world.title} cover art`} />
+                      </div>
+                    ) : (
+                      <div className="creator-projects-release-card-cover creator-projects-release-card-cover-empty" style={{borderBottom:`2px solid ${fallbackColor||'#8795b0'}`}}>
+                        <span>{world.title}</span>
+                      </div>
+                    )}
+
+                    <div>
+                      <h2>{world.title}</h2>
+
+                      <p className="creator-projects-release-card-summary">
+                        {world.oneLineSummary?.trim() ||
+                          world.story?.trim() ||
+                          "No public summary yet. Add a one-line signal or story from the Workshop."}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="creator-projects-release-card-actions creator-projects-release-card-actions-v2">
+                    <Link href={`/releases/${world.slug}/board`} className="creator-projects-primary-button">Open Workshop</Link>
+                    {world.visibility === "public" && <Link href={publicWorldHref(world.slug, world.id)} className="creator-projects-secondary-button">View Portal</Link>}
+                  </div>
+                  <p>Realm: {projectRealms.error?'Unavailable — retry by refreshing':projectRealms.loading?'Loading…':projectRealmIds(projectRealms.data?.myCatalogTracks??[],world.id).map(id=>id===null?'Unassigned':REALM_NAMES[id as RealmId]??`Realm ${id}`).join(' · ')||'Unassigned'} · Artist Page: {world.artistUniverseIncluded===false?'Excluded':'Included'}</p>
+                  <details className="creator-project-details">
+                    <summary>Manage presentation &amp; publishing</summary>
+                    <div className="creator-public-feature-control"><strong>Public Artist Page feature: {featuresQuery.loading?'Checking…':featuresQuery.error?'Unavailable':features.includes(world.id)?`Selected · position ${features.indexOf(world.id)+1}`:'Not selected'}</strong>{features.includes(world.id)&&(world.visibility!=='public'||!['active','released'].includes(world.status)||world.artistUniverseIncluded===false)&&<small>Selected, but currently hidden by this World’s publication or Artist Page inclusion settings.</small>}{creatorIdentity&&<Link href={`/artists/${creatorIdentity.id}`}>Preview my Artist Universe →</Link>}<button type="button" aria-pressed={features.includes(world.id)} disabled={featureSaving||featuresQuery.loading||!!featuresQuery.error||(!features.includes(world.id)&&(world.visibility!=='public'||!['active','released'].includes(world.status)||world.artistUniverseIncluded===false))} onClick={()=>void changeFeatures(features.includes(world.id)?features.filter(id=>id!==world.id):[...features,world.id])}>{features.includes(world.id)?'Unfeature World':'Feature World'}</button><small>Separate from private stars, inclusion, publication and Nexus. Requires an included Public Active/Released World.</small></div>
+                    <ArtistPresentationControl kind="world" record={world} onSaved={refetch}/><ProjectCanonControl world={world} onSaved={refetch} />
+                    <p className="creator-projects-release-card-slug">/{world.slug}</p>
+                    {world.visibility !== "public" && <Link href={publicWorldHref(world.slug, world.id)}>Preview Portal</Link>}
+                    <Link href="/nexus" className="creator-projects-secondary-button">View Nexus</Link>
+                  <div className="creator-project-readiness-panel">
+                    <div className="creator-project-readiness-header">
+                      <div>
+                        <span>Project setup</span>
+                        <strong>{readiness.label}</strong>
+                      </div>
+                      <div className="creator-project-readiness-score">
+                        {readiness.completeCount}/{readiness.totalCount}
+                      </div>
+                    </div>
+
+                    <div className="creator-project-readiness-bar" aria-hidden="true">
+                      <span style={{ width: `${readiness.percent}%` }} />
+                    </div>
+
+                    <div className="creator-project-readiness-list">
+                      {readiness.items.map((item) => (
+                        <div
+                          key={item.label}
+                          className={item.isComplete ? "is-complete" : "is-incomplete"}
+                          title={item.hint}
+                        >
+                          <span>{item.isComplete ? "✓" : "○"}</span>
+                          <strong>{item.label}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="creator-projects-release-card-meta creator-projects-release-card-meta-v2">
+                    <div>
+                      <span>World opens</span>
+                      <strong>{formatDate(world.fullDropDate)}</strong>
+                    </div>
+                    <div>
+                      <span>Lead signal</span>
+                      <strong>{world.currentFocus || "TBD"}</strong>
+                    </div>
+                    <div>
+                      <span>Second signal</span>
+                      <strong>{world.secondFocus || "TBD"}</strong>
+                    </div>
+                    <div>
+                      <span>Updated</span>
+                      <strong>{formatDate(world.updatedAt)}</strong>
+                    </div>
+                  </div>
+
+                  <div className="creator-project-publishing-panel">
+                    <div>
+                      <span>Publishing</span>
+                      <strong>
+                        {world.status === "active" && world.visibility === "public"
+                          ? "Live release"
+                          : "Private or in progress"}
+                      </strong>
+                    </div>
+
+                    <div className="creator-project-publishing-actions">
+                      <Link
+                        href={`/creator/releases/${world.slug}/publish`}
+                        className="creator-projects-publishing-review-link"
+                      >
+                        Prepare Release →
+                      </Link>
+                      <button
+                        type="button"
+                        className="creator-projects-drop-button"
+                        disabled={droppingWorldId === world.id}
+                        onClick={() => handleDropEP(world)}
+                      >
+                        {droppingWorldId === world.id
+                          ? "Publishing..."
+                          : world.status === "active" && world.visibility === "public"
+                            ? "Sync Release"
+                            : "Publish Release"}
+                      </button>
+                    </div>
+                  </div>
+
+                  </details>
+
+                  {dropMessages[world.id] && (
+                    <p className="creator-projects-drop-message" role="status">
+                      {dropMessages[world.id]}
+                    </p>
+                  )}
+                </article>
+              );
   }
 
   return (
@@ -645,7 +822,7 @@ export default function CreatorProjectsPage() {
         )}
 
         {status === "authenticated" && loading && (
-          <section className="creator-projects-grid">
+          <section aria-label={projectView==='active'?'Active release artwork shelf':'Project workspaces'} className={`creator-projects-grid creator-projects-compact ${projectView==='active'?'creator-projects-art-grid':''}`}>
             <article className="creator-projects-card creator-projects-loading-card">
               <p className="creator-projects-kicker">Loading</p>
               <h2>Pulling your release worlds...</h2>
@@ -679,153 +856,86 @@ export default function CreatorProjectsPage() {
           </section>
         )}
 
-        {status === "authenticated" && !error && activeWorlds.length > 0 && (
-          <section className="creator-projects-grid">
-            {[...activeWorlds].sort((a,b)=>Number(b.publicCanon===true)-Number(a.publicCanon===true)).map((world) => {
-              const readiness = getReadinessScore(world);
-              const featuredClassName = world.isFeatured ? " is-featured" : "";
-
-              return (
-                <article
-                  className={`creator-projects-card creator-projects-release-card creator-projects-release-card-v2${featuredClassName}`}
-                  key={world.id}
-                >
-                  <div className="creator-projects-release-card-topline">
-                    <span>{world.publicCanon===true ? "Canon World" : "Other / hidden project"} · {getProjectTypeCopy(world)}</span>
-                    {world.isFeatured && <span>Your featured project</span>}
-                  </div>
-
-                  <div className="creator-projects-release-card-mainline">
-                    {world.coverArtUrl?.trim() ? (
-                      <div className="creator-projects-release-card-cover" aria-label={`${world.title} cover art`}>
-                        <img src={world.coverArtUrl} alt={`${world.title} cover art`} />
-                      </div>
-                    ) : (
-                      <div className="creator-projects-release-card-cover creator-projects-release-card-cover-empty" aria-hidden="true">
-                        <span>{formatLabel(world.releaseType).slice(0, 2)}</span>
-                      </div>
-                    )}
-
-                    <div>
-                      <h2>{world.title}</h2>
-
-                      <p className="creator-projects-release-card-summary">
-                        {world.oneLineSummary?.trim() ||
-                          world.story?.trim() ||
-                          "No public summary yet. Add a one-line signal or story from the Workshop."}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="creator-projects-release-card-actions creator-projects-release-card-actions-v2">
-                    <Link href={`/releases/${world.slug}/board`} className="creator-projects-primary-button">Open Workshop</Link>
-                    {world.visibility === "public" && <Link href={publicWorldHref(world.slug, world.id)} className="creator-projects-secondary-button">View Portal</Link>}
-                  </div>
-                  <ProjectCanonControl world={world} onSaved={refetch} />
-                  <details className="creator-project-details">
-                    <summary>Project details &amp; publishing</summary>
-                    <p className="creator-projects-release-card-slug">/{world.slug}</p>
-                    {world.visibility !== "public" && <Link href={publicWorldHref(world.slug, world.id)}>Preview Portal</Link>}
-                    <Link href="/nexus" className="creator-projects-secondary-button">View Nexus</Link>
-                  <div className="creator-project-readiness-panel">
-                    <div className="creator-project-readiness-header">
-                      <div>
-                        <span>Project setup</span>
-                        <strong>{readiness.label}</strong>
-                      </div>
-                      <div className="creator-project-readiness-score">
-                        {readiness.completeCount}/{readiness.totalCount}
-                      </div>
-                    </div>
-
-                    <div className="creator-project-readiness-bar" aria-hidden="true">
-                      <span style={{ width: `${readiness.percent}%` }} />
-                    </div>
-
-                    <div className="creator-project-readiness-list">
-                      {readiness.items.map((item) => (
-                        <div
-                          key={item.label}
-                          className={item.isComplete ? "is-complete" : "is-incomplete"}
-                          title={item.hint}
-                        >
-                          <span>{item.isComplete ? "✓" : "○"}</span>
-                          <strong>{item.label}</strong>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="creator-projects-release-card-meta creator-projects-release-card-meta-v2">
-                    <div>
-                      <span>World opens</span>
-                      <strong>{formatDate(world.fullDropDate)}</strong>
-                    </div>
-                    <div>
-                      <span>Lead signal</span>
-                      <strong>{world.currentFocus || "TBD"}</strong>
-                    </div>
-                    <div>
-                      <span>Second signal</span>
-                      <strong>{world.secondFocus || "TBD"}</strong>
-                    </div>
-                    <div>
-                      <span>Updated</span>
-                      <strong>{formatDate(world.updatedAt)}</strong>
-                    </div>
-                  </div>
-
-                  <div className="creator-project-publishing-panel">
-                    <div>
-                      <span>Publishing</span>
-                      <strong>
-                        {world.status === "active" && world.visibility === "public"
-                          ? "Live release"
-                          : "Private or in progress"}
-                      </strong>
-                    </div>
-
-                    <div className="creator-project-publishing-actions">
-                      <Link
-                        href={`/creator/releases/${world.slug}/publish`}
-                        className="creator-projects-publishing-review-link"
-                      >
-                        Prepare Release →
-                      </Link>
-                      <button
-                        type="button"
-                        className="creator-projects-drop-button"
-                        disabled={droppingWorldId === world.id}
-                        onClick={() => handleDropEP(world)}
-                      >
-                        {droppingWorldId === world.id
-                          ? "Publishing..."
-                          : world.status === "active" && world.visibility === "public"
-                            ? "Sync Release"
-                            : "Publish Release"}
-                      </button>
-                    </div>
-                  </div>
-
-                  </details>
-
-                  {dropMessages[world.id] && (
-                    <p className="creator-projects-drop-message" role="status">
-                      {dropMessages[world.id]}
-                    </p>
-                  )}
-                </article>
-              );
-            })}
-          </section>
+        {status==='authenticated'&&<details id="public-featured-worlds" className="creator-projects-card creator-feature-order"><summary>Public featured Worlds · order ({featuresQuery.loading?'Checking…':featuresQuery.error?'Unavailable':features.length})</summary>
+          <p>{creatorIdentity&&<Link href={`/artists/${creatorIdentity.id}`}>Preview my Artist Universe →</Link>}</p>
+          <p>These selected Worlds appear on your Artist Page when eligible. Reordering never publishes a World or changes its Nexus placement.</p>
+          {(featuresQuery.error||featureError)&&<p role="status">{featureError||'Featured selection unavailable.'} <button onClick={()=>void featuresQuery.refetch()}>Refresh</button></p>}
+          <p className="creator-feature-hint">Drag to reorder on desktop, or use the arrow buttons. Changes save when you drop or use an arrow.</p>
+          <ol className="creator-feature-sort-list">{features.map((id,index)=>{
+            const world = releaseWorlds.find(w=>w.id===id);
+            const title = world?.title || 'Unavailable World';
+            const move = (targetIndex:number) => {
+              if(targetIndex<0 || targetIndex>=features.length || featureSaving) return;
+              const next=[...features];
+              next.splice(index,1);
+              next.splice(targetIndex,0,id);
+              void changeFeatures(next);
+            };
+            return <li key={id} className="creator-feature-sort-item"
+              draggable={!featureSaving && !featuresQuery.loading && !featuresQuery.error}
+              onDragStart={event=>{event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',id);}}
+              onDragOver={event=>{if(!featureSaving){event.preventDefault();event.dataTransfer.dropEffect='move';}}}
+              onDrop={event=>{
+                event.preventDefault();
+                const draggedId=event.dataTransfer.getData('text/plain');
+                if(featureSaving || !features.includes(draggedId) || draggedId===id) return;
+                const next=features.filter(value=>value!==draggedId);
+                next.splice(index,0,draggedId);
+                void changeFeatures(next);
+              }}>
+              <span className="creator-feature-drag" title="Drag to change featured World order" aria-hidden="true">⠿</span>
+              <span className="creator-feature-position">{index+1}</span>
+              <span className="creator-feature-artwork" aria-hidden="true">{world?.coverArtUrl?.trim()?<img src={world.coverArtUrl} alt="" />:'♪'}</span>
+              <span className="creator-feature-title">{title}</span>
+              <span className="creator-feature-controls">
+                <button type="button" disabled={featureSaving||featuresQuery.loading||!!featuresQuery.error||index===0} aria-label={`Move ${title} earlier`} onClick={()=>move(index-1)}>↑</button>
+                <button type="button" disabled={featureSaving||featuresQuery.loading||!!featuresQuery.error||index===features.length-1} aria-label={`Move ${title} later`} onClick={()=>move(index+1)}>↓</button>
+                <button type="button" disabled={featureSaving||featuresQuery.loading||!!featuresQuery.error} onClick={()=>void changeFeatures(features.filter(value=>value!==id))}>Unfeature</button>
+              </span>
+            </li>;
+          })}</ol>
+        </details>}
+        {status === 'authenticated' && !error && releaseWorlds.length > 0 && <section aria-label="Project views" className="creator-projects-card creator-project-browser">
+          <div className="creator-project-browser-header"><div><h2>Project library</h2><p>Find and manage your current work.</p></div><span>{activeWorlds.length} current</span></div>
+          <label className="creator-project-search-label">Search projects <input type="search" placeholder="Search project titles…" value={projectSearch} onChange={event=>setProjectSearch(event.target.value)}/></label>
+          {pinsQuery.error&&<p>Stars unavailable. <button onClick={()=>void pinsQuery.refetch()}>Retry</button></p>}{pinError&&<p role="status">{pinError} <button onClick={()=>void pinsQuery.refetch()}>Refresh pins</button></p>}
+          <div className="creator-projects-release-card-actions">
+            {([{id:'active',label:'Active Releases'},{id:'drafts',label:'Drafts & Singles'},{id:'singles',label:'Singles'},{id:'other',label:'Other / Campaigns'},{id:'starred',label:'Starred'},{id:'all',label:'All current projects'}] as const).map(view=><button type="button" key={view.id} className="creator-projects-secondary-button" aria-pressed={projectView===view.id} onClick={()=>setProjectView(view.id)}>{view.label} ({activeWorlds.filter(world=>view.id==='all'||(view.id==='starred'?pins.includes(world.id):view.id==='other'?world.releaseType==='campaign':view.id==='singles'?world.releaseType==='single':projectWorkspaceGroup(world)===view.id)).length})</button>)}
+          </div>
+          {visibleWorlds.length===0&&<p>No projects in this view. Choose Drafts &amp; Singles or create a project above.</p>}
+        </section>}
+        {status === "authenticated" && !error && visibleWorlds.length > 0 && (
+          <details open className="creator-project-results"><summary><span>Current projects</span><span className="creator-project-disclosure-count">{visibleWorlds.length} shown</span></summary>
+            {artworkWorlds.length > 0 && (
+              <div className="creator-project-gallery-group">
+                <div className="creator-project-gallery-heading">
+                  <h2>Artwork projects</h2>
+                  <span>{artworkWorlds.length} with cover art</span>
+                </div>
+                <section aria-label="Projects with cover artwork" className="creator-projects-grid creator-projects-compact creator-projects-art-grid">
+                  {artworkWorlds.map(renderProjectCard)}
+                </section>
+              </div>
+            )}
+            {titleOnlyWorlds.length > 0 && (
+              <div className="creator-project-gallery-group">
+                <div className="creator-project-gallery-heading">
+                  <h2>Projects without artwork</h2>
+                  <span>{titleOnlyWorlds.length} compact workspaces</span>
+                </div>
+                <section aria-label="Projects without cover artwork" className="creator-projects-grid creator-projects-compact creator-projects-title-grid">
+                  {titleOnlyWorlds.map(renderProjectCard)}
+                </section>
+              </div>
+            )}</details>
         )}
         {status === "authenticated" && !error && (
           <details className="creator-projects-card creator-project-archive" id="archived">
-            <summary>Archived projects ({archivedWorlds.length})</summary>
+            <summary><span>Archived projects</span><span className="creator-project-disclosure-count">{archivedWorlds.length} archived</span></summary>
             <p>Kept safely out of active work. Open release settings to review and restore; restoring does not publish.</p>
-            {archivedWorlds.map(world => <article key={world.id}>
+            {archivedWorlds.filter(world=>world.title.toLowerCase().includes(projectSearch.toLowerCase())).map(world => <article key={world.id}>
               <div><strong>{world.title}</strong><p>{formatLabel(world.releaseType)} · Archived</p></div>
-              <Link href={`/creator/releases/${world.slug}/publish`}>Review / restore →</Link>
+              <Link href={`/creator/releases/${world.slug}/publish`}>Review / restore →</Link>{pins.includes(world.id)&&<button disabled={pinSaving} onClick={()=>void changePins(pins.filter(id=>id!==world.id))}>Unstar {world.title}</button>}
             </article>)}
           </details>
         )}
