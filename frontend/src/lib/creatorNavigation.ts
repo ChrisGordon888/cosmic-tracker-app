@@ -17,7 +17,7 @@ export function activeCreatorProjects<T extends { status: string }>(projects: T[
 }
 
 export const creatorSections = [
- {label:'Overview',items:[{label:'Creator Home',href:'/creator',mark:'⌂'}]},
+ {label:'Overview',items:[{label:'Creator Home',href:'/creator',mark:'⌂'},{label:'Listening',href:'/creator/listening',mark:'◷'}]},
  {label:'Create & Publish',items:[{label:'Library',href:'/creator/library',mark:'♫'},{label:'Projects',href:'/creator/projects',mark:'▤'},{label:'Media Studio',href:'/creator/media',mark:'▷',operator:true}]},
  {label:'Business',items:[{label:'Marketplace',href:'/creator/marketplace',mark:'◇',operator:true},{label:'Engagements',href:'/creator/engagements',mark:'↗',operator:true}]},
  {label:'Workspace',items:[{label:'Intelligence',href:'/creator/intelligence',mark:'✦'},{label:'Profile',href:'/creator/onboarding/profile',mark:'○'}]},
