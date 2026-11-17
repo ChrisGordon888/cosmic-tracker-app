@@ -370,6 +370,7 @@ export function MusicPlayerProvider({
 
             try {
                 if (!isSameTrack) {
+                    if (typeof window !== 'undefined' && !audio.ended) window.dispatchEvent(new Event('cosmic:listening-next'));
                     audio.pause();
                     setPlayerMediaSource(audio, track.trackUrl);
                     audio.currentTime = 0;
@@ -417,6 +418,7 @@ export function MusicPlayerProvider({
             queueOverride?: MusicTrack[],
             queueOptions?: MusicQueueOptions
         ) => {
+            if (typeof window !== 'undefined') window.dispatchEvent(new Event('cosmic:listening-origin'));
             if (queueOverride && queueOverride.length > 0) {
                 replaceQueue(queueOverride, queueOptions);
             } else {
@@ -435,6 +437,7 @@ export function MusicPlayerProvider({
             startTrackId?: string,
             queueOptions?: MusicQueueOptions
         ) => {
+            if (typeof window !== 'undefined') window.dispatchEvent(new Event('cosmic:listening-origin'));
             const nextQueue = replaceQueue(tracks, queueOptions);
             if (nextQueue.length === 0) return;
 
@@ -469,6 +472,7 @@ export function MusicPlayerProvider({
         const audio = audioRef.current;
 
         if (audio && audio.currentTime > 3) {
+            if (typeof window !== 'undefined') window.dispatchEvent(new Event('cosmic:listening-restart'));
             audio.currentTime = 0;
             setCurrentTime(0);
             return;
@@ -503,6 +507,7 @@ export function MusicPlayerProvider({
             const audio = audioRef.current;
             if (!audio) return;
 
+            if (typeof window !== 'undefined') window.dispatchEvent(new Event('cosmic:listening-origin'));
             if (queueOverride && queueOverride.length > 0) {
                 replaceQueue(queueOverride, queueOptions);
             } else {
