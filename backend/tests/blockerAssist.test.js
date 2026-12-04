@@ -1,10 +1,11 @@
+const { executeGraphQL } = require('./helpers/executeGraphQL');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('../../frontend/node_modules/typescript');
-const { ApolloServer } = require('apollo-server-express');
+const { ApolloServer } = require('@apollo/server');
 const { buildASTSchema, validate } = require('graphql');
 const typeDefs = require('../schemas');
 const resolvers = require('../resolvers');
@@ -84,9 +85,10 @@ test('Existing owner-scoped readiness evaluator verifies missing cover and real 
   CreativeProfile.findOne = async () => ({ _id: release.creativeProfileId, isPublic: false });
   ReleaseTrack.find = () => ({ sort: async () => tracks });
   ReleaseAsset.findOne = () => ({ sort: async () => asset });
-  const server = new ApolloServer({ typeDefs, resolvers, context: () => ({ user: owner }) });
+  const server = new ApolloServer({ typeDefs, resolvers });
+ const execute = request => executeGraphQL(server, request, { user: owner });
   async function inspect() {
-    const result = await server.executeOperation({ query: readinessDocument, variables: { releaseWorldId: release.id } });
+    const result = await execute({ query: readinessDocument, variables: { releaseWorldId: release.id } });
     assert.equal(result.errors, undefined);
     return result.data.getReleasePublishingReadiness;
   }

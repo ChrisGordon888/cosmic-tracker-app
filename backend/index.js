@@ -10,10 +10,10 @@
 require("dotenv").config();
 
 const express = require("express");
-const { ApolloServer } = require("apollo-server-express");
+const { createGraphQLServer, mountGraphQL } = require("./lib/graphqlServer");
+const { createGraphQLContext } = require("./lib/graphqlContext");
 const mongoose = require("mongoose");
 const cors = require("cors");
-const jwt = require("jsonwebtoken");
 
 const typeDefs = require("./schemas");
 const resolvers = require("./resolvers");
@@ -94,79 +94,15 @@ async function startServer() {
     app.use("/commerce", require("./routes/commerce"));
     app.use("/listening", require("./routes/listening"));
 
-    const server = new ApolloServer({
+    const server = createGraphQLServer({
         typeDefs,
         resolvers,
-        cache: "bounded",
-        context: async ({ req }) => {
-            const authHeader = req.headers.authorization || "";
-
-            const token = authHeader.startsWith("Bearer ")
-                ? authHeader.slice(7).trim()
-                : null;
-
-            if (!token) {
-                return { user: null };
-            }
-
-            try {
-                const decoded = jwt.verify(token, process.env.NEXTAUTH_SECRET);
-                const User = require("./models/User");
-
-                let user = await User.findOne({ email: decoded.email });
-
-                if (!user) {
-                    user = await User.create({
-                        email: decoded.email,
-                        name:
-                            decoded.name ||
-                            decoded.email?.split("@")[0] ||
-                            "Cosmic Traveler",
-                        image: decoded.picture || null,
-                        level: 1,
-                        xp: 0,
-                        xpToNextLevel: 100,
-                        currentRealm: 303,
-                        unlockedRealms: [303, 202],
-                        completedTrials: [],
-                        visitedLocations: [],
-                        musicStats: {
-                            tracksListened: [],
-                            totalListeningTime: 0,
-                            totalTracksUnlocked: 6,
-                        },
-                        streaks: {
-                            currentStreak: 0,
-                            longestStreak: 0,
-                            lastLoginDate: new Date(),
-                            totalLogins: 1,
-                        },
-                    });
-                }
-
-                return {
-                    user: {
-                        id: user._id.toString(),
-                        email: user.email,
-                        role: user.role,
-                        creatorStatus: user.creatorStatus,
-                        platformPermissions: Array.isArray(user.platformPermissions)
-                            ? user.platformPermissions
-                            : [],
-                        creatorAccessOwnerIds: Array.isArray(user.creatorAccessOwnerIds)
-                            ? user.creatorAccessOwnerIds
-                            : [],
-                    },
-                };
-            } catch (error) {
-                console.error("❌ JWT verification failed:", error.message);
-                return { user: null };
-            }
-        },
     });
 
     await server.start();
-    server.applyMiddleware({ app, path: "/graphql" });
+    mountGraphQL(app, server, createGraphQLContext({
+        User: require("./models/User"), secret: process.env.NEXTAUTH_SECRET,
+    }));
 
     const PORT = process.env.PORT || 4000;
 
