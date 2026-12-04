@@ -1209,7 +1209,7 @@ export default function CreatorLibraryPage() {
                       </button>
                     )}
 <button type="button" aria-label={`Manage ${track.title}`} onClick={()=>{setPresenceTrackId(track.id);requestAnimationFrame(()=>{const parent=document.getElementById('publishing-tools') as HTMLDetailsElement|null;if(parent)parent.open=true;const panel=document.getElementById('public-presence') as HTMLDetailsElement|null;if(panel){panel.open=true;panel.scrollIntoView({block:'start'});panel.focus({preventScroll:true});}});}}>Manage</button>
-                    <details className="creator-library-more"><summary>More</summary><div><p>{getPublishingLabel(track.publishingState)} · {track.nexusSortOrder === 999 ? "Auto sort" : `Editorial sort ${track.nexusSortOrder}`}</p>
+                    <details className="creator-library-more"><summary>More</summary><div><Link href={`/creator/listening?track=${encodeURIComponent(track.id)}#release-performance`}>Listening performance →</Link><p>{getPublishingLabel(track.publishingState)} · {track.nexusSortOrder === 999 ? "Auto sort" : `Editorial sort ${track.nexusSortOrder}`}</p>
                     <button type="button" onClick={()=>{setVaultQueue([track.id]);setVaultIndex(0);}}>Vault / rights</button>
                     <Link href={`/creator/intelligence?song=${encodeURIComponent(track.id)}`}>Explore connections →</Link>
                     <button type="button" onClick={()=>{setSmartQueue([{...track}]);setSmartIndex(0);}}>Suggest placement</button>

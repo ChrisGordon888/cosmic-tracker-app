@@ -50,9 +50,7 @@ function logStartupConfig() {
         mongoUri.startsWith("mongodb+srv://")
     );
 
-    if (mongoUri.includes("@")) {
-        console.log("Mongo target:", mongoUri.split("@")[1]);
-    }
+    // Never log connection targets, query options or credentials.
 }
 
 async function startServer() {
@@ -88,9 +86,7 @@ async function startServer() {
         await mongoose.connect(process.env.MONGODB_URI);
         console.log("✅ Connected to MongoDB");
     } catch (error) {
-        console.error("❌ MongoDB connection error message:", error.message);
-        console.error("❌ MongoDB connection stack:", error.stack);
-        console.error("❌ MongoDB connection full error:", error);
+        console.error("❌ MongoDB connection failed. Verify database configuration and provider health.");
         process.exit(1);
     }
 
