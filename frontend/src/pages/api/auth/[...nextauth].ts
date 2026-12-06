@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import GitHubProvider from "next-auth/providers/github";
 import GoogleProvider from "next-auth/providers/google";
+import { anonymousStaging } from "@/server/anonymousStaging";
 import { backendAccessToken } from "@/server/backendAccessToken";
 
 const nextAuthSecret = process.env.NEXTAUTH_SECRET;
@@ -10,7 +11,7 @@ if (!nextAuthSecret) {
 }
 
 export default NextAuth({
-  providers: [
+  providers: anonymousStaging(process.env) ? [] : [
     GoogleProvider({
       clientId: process.env.GOOGLE_ID!,
       clientSecret: process.env.GOOGLE_SECRET!,

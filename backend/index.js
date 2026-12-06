@@ -7,7 +7,11 @@
  * ================================
  */
 
-require("dotenv").config();
+if (process.env.COSMIC_LOCAL_STAGING === "1") {
+    require("../scripts/staging-config.cjs").validateEffective(process.env, "backend");
+} else {
+    require("dotenv").config();
+}
 
 const express = require("express");
 const { createGraphQLServer, mountGraphQL } = require("./lib/graphqlServer");
