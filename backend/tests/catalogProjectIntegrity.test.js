@@ -1,6 +1,7 @@
+const { executeGraphQL } = require('./helpers/executeGraphQL');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ApolloServer } = require('apollo-server-express');
+const { ApolloServer } = require('@apollo/server');
 const resolvers = require('../resolvers');
 const typeDefs = require('../schemas');
 const Track = require('../models/ReleaseTrack');
@@ -14,7 +15,8 @@ test('Standalone GraphQL creation/listing and Create Single preserve project int
  assert.equal(new Track({ownerId:user.id,title:'Default',slug:'default'}).releaseWorldId,null);
  const originals = [Track.create,Track.countDocuments,Track.findOne,Track.find,World.findOne,World.find,World.create,World.exists,World.deleteOne,Track.exists,Profile.find];
  let track, world, deleted = false, failWorldSave = false;
- const server = new ApolloServer({typeDefs,resolvers,context:()=>({user})});
+ const server = new ApolloServer({typeDefs,resolvers});
+ const execute = request => executeGraphQL(server, request, { user });
  try {
   Track.create = async input => { assert.equal(input.releaseWorldId,null);track = new Track(input);track.save=async()=>{await track.validate();return track;};await track.validate();return track; };
   Track.countDocuments = async()=>0;
@@ -27,9 +29,9 @@ test('Standalone GraphQL creation/listing and Create Single preserve project int
   World.deleteOne=async()=>{deleted=true;world=null;};
   Track.exists=async q=>track?.releaseWorldId && String(track.releaseWorldId)===String(q.releaseWorldId)?{_id:track._id}:null;
   Profile.find=()=>({sort:async()=>[{_id:new Track()._id}]});
-  const created=await server.executeOperation({query:'mutation { createReleaseTrack(input:{title:"Fresh",slug:"fresh"}) { id releaseWorldId } }'});
+  const created=await execute({query:'mutation { createReleaseTrack(input:{title:"Fresh",slug:"fresh"}) { id releaseWorldId } }'});
   assert.equal(created.errors,undefined);assert.equal(created.data.createReleaseTrack.releaseWorldId,null);
-  const listed=await server.executeOperation({query:'query { myCatalogTracks { id releaseWorldId } myReleaseWorlds { id } }'});
+  const listed=await execute({query:'query { myCatalogTracks { id releaseWorldId } myReleaseWorlds { id } }'});
   assert.equal(listed.errors,undefined);assert.equal(listed.data.myCatalogTracks[0].releaseWorldId,null);assert.equal(listed.data.myReleaseWorlds.length,0);
   const single=await resolvers.Mutation.createSingleFromTrack(null,{trackId:track.id},{user});
   assert.equal(String(track.releaseWorldId),single.id);assert.equal(track.role,'lead-single');assert.equal(deleted,false);

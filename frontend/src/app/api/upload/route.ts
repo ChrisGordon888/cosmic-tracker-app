@@ -18,13 +18,13 @@ export async function POST(request:NextRequest):Promise<NextResponse>{
    ownerId=await authorizeCreatorUpload(request,body.payload?.pathname);
    uploadConstraints(body.payload?.pathname);
    // Do not let clients redirect signed completion metadata to another destination.
-   if(body.payload.callbackUrl!==new URL('/api/upload',request.url).href)throw new UploadPolicyError(400,'Invalid upload callback.');
+   if('callbackUrl' in body.payload&&body.payload.callbackUrl!==new URL('/api/upload',request.url).href)throw new UploadPolicyError(400,'Invalid upload callback.');
   }
   if(!process.env.BLOB_READ_WRITE_TOKEN)throw new UploadPolicyError(503,'Media uploads are not configured.');
   const result=await handleUpload({body,request,
    onBeforeGenerateToken:async pathname=>{
     if(!ownerId)throw new UploadPolicyError(401,'Creator authorization required.');
-    return {...uploadConstraints(pathname),tokenPayload:JSON.stringify({ownerId,purpose:'creator-media'})};
+    return {...uploadConstraints(pathname),callbackUrl:new URL('/api/upload',process.env.NEXTAUTH_URL||request.url).href,tokenPayload:JSON.stringify({ownerId,purpose:'creator-media'})};
    },
    // SDK verifies x-vercel-signature first. No catalog writes or sensitive logging.
    onUploadCompleted:async()=>{},

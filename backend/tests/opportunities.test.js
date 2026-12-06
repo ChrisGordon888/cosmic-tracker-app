@@ -1,3 +1,4 @@
+const { executeGraphQL } = require('./helpers/executeGraphQL');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -5,7 +6,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const mongoose = require('mongoose');
 const { buildASTSchema, validateSchema, validate } = require('graphql');
-const { ApolloServer } = require('apollo-server-express');
+const { ApolloServer } = require('@apollo/server');
 const Opportunity = require('../models/Opportunity');
 const ReleaseWorld = require('../models/ReleaseWorld');
 const resolvers = require('../resolvers');
@@ -104,9 +105,10 @@ test('Opportunity resolvers enforce ownership, validate inputs and atomically re
     };
     ReleaseWorld.findOne = async (filter) => filter.ownerId === owner.id && String(filter._id) === '507f1f77bcf86cd799439011' ? { _id: filter._id } : null;
     const input = { title: 'Alex — collaboration', desiredOutcome: 'Agree a recording session', context: 'Alex asked for a demo', traction: 'interest-expressed', nextAction: 'Send demo', followUpOn: '2026-09-22' };
-    const server = new ApolloServer({ typeDefs, resolvers, context: () => context });
+    const server = new ApolloServer({ typeDefs, resolvers });
+ const execute = request => executeGraphQL(server, request, context);
     try {
-        const empty = await server.executeOperation({ query: documents.MY_OPPORTUNITIES });
+        const empty = await execute({ query: documents.MY_OPPORTUNITIES });
         assert.equal(empty.errors, undefined);
         assert.equal(empty.http.status || 200, 200);
         assert.deepEqual(empty.data.myOpportunities, []);
@@ -118,13 +120,13 @@ test('Opportunity resolvers enforce ownership, validate inputs and atomically re
             nextAction: 'Define the $150 offer and identify 3 artists/producers I could send it to',
             followUpOn: '2026-09-24',
         };
-        const created = await server.executeOperation({ query: documents.CREATE_OPPORTUNITY, variables: { input: requestedInput } });
+        const created = await execute({ query: documents.CREATE_OPPORTUNITY, variables: { input: requestedInput } });
         assert.equal(created.errors, undefined);
         assert.equal(created.http.status || 200, 200);
         for (const [field, value] of Object.entries(requestedInput)) assert.equal(created.data.createOpportunity[field], value);
         assert.equal(created.data.createOpportunity.releaseWorldId, null);
         assert.deepEqual(created.data.createOpportunity.results, []);
-        const reloaded = await server.executeOperation({ query: documents.MY_OPPORTUNITIES });
+        const reloaded = await execute({ query: documents.MY_OPPORTUNITIES });
         assert.equal(reloaded.errors, undefined);
         assert.equal(reloaded.data.myOpportunities[0].id, created.data.createOpportunity.id);
         await assert.rejects(resolvers.Query.myOpportunities(null, {}, { user: null }), /Unauthorized/);

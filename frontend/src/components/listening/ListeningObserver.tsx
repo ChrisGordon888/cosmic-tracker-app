@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import ListeningPrivacy from './ListeningPrivacy';
 import {usePathname} from 'next/navigation';
 import {useMusicPlayerContext} from '@/context/MusicPlayerProvider';
 import {createListeningClient,listeningAllowed,listeningSurface,listeningTransport,type Surface} from '@/lib/listeningClient';
@@ -58,5 +59,5 @@ export default function ListeningObserver(){
   return()=>{dead=true;client.withdraw();clearInterval(timer);clearInterval(flush);for(const [event,handler]of listeners)audio.removeEventListener(event,handler);window.removeEventListener('cosmic:listening-origin',origin);window.removeEventListener('pagehide',close);window.removeEventListener('cosmic:listening-restart',restart);window.removeEventListener('cosmic:listening-next',next);};
  },[consent,player.getAudioElement]);
  if(!enabled)return null;
- return <aside className="mx-auto max-w-5xl px-4 py-3 text-xs text-slate-400" aria-label="Optional listening measurement"><details><summary className="cursor-pointer py-2">Listening privacy · {consent&&!privacyBlocked?'measurement on':'measurement off'}</summary><p className="max-w-2xl leading-6">Optional listening measurement helps artists understand plays and listening time. Music works without it. No listener account, email or fingerprint is included. Random sessions last 30 minutes; measurement records expire after 90 days. Reports describe consented measured listening, not all listeners.</p>{privacyBlocked?<p>Your browser privacy preference disables measurement.</p>:<button className="my-2 rounded border border-slate-600 px-4 py-3" onClick={()=>{const next=!consent;setConsent(next);try{sessionStorage.setItem('cosmic:listening-consent:v1',next?'yes':'no');}catch{}}}>{consent?'Withdraw listening measurement consent':'Allow optional listening measurement'}</button>}<p>Withdrawing stops future measurement; previously accepted aggregate contributions are not undone. Preference is retained only in this tab session.</p></details></aside>;
+ return <ListeningPrivacy consent={consent} blocked={privacyBlocked} onChoice={allowed=>{setConsent(allowed);try{sessionStorage.setItem('cosmic:listening-consent:v1',allowed?'yes':'no');}catch{}}}/>;
 }

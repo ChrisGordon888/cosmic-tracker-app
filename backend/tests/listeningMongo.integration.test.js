@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),crypto=re
 const enabled=process.env.LISTENING_DISPOSABLE_TEST==='YES'&&!!process.env.LISTENING_TEST_MONGODB_URI;
 test('disposable Mongo CAS, idempotence, TTL indexes and real aggregation',{skip:!enabled},async()=>{
  const mongoose=require('mongoose');
- const name=`cosmic_listening_disposable_${crypto.randomUUID().replaceAll('-','')}`;
+ const name=`cosmic_li_test_${crypto.randomBytes(8).toString('hex')}`;
  await mongoose.connect(process.env.LISTENING_TEST_MONGODB_URI,{dbName:name,autoIndex:false,autoCreate:false});
  try{
   const A=require('../models/ListeningAttempt'),R=require('../models/ListeningRate');await A.createCollection();await R.createCollection();await A.createIndexes();await R.createIndexes();
@@ -15,5 +15,5 @@ test('disposable Mongo CAS, idempotence, TTL indexes and real aggregation',{skip
   const {pipeline}=require('../lib/listeningReport');const [report]=await A.aggregate(pipeline('owner',7,now));assert.equal(report.total[0].starts,1);assert.equal(report.total[0].sessions,1);assert.equal(report.total[0].seconds,1);const [foreign]=await A.aggregate(pipeline('foreign',7,now));assert.equal(foreign.total.length,0);
   assert.ok((await A.collection.indexes()).some(i=>i.key.expiresAt===1&&i.expireAfterSeconds===0));
   const [limited]=await A.aggregate(pipeline('owner',7,now+91*86400000));assert.equal(limited.total.length,0);
- }finally{if(mongoose.connection.name===name&&name.startsWith('cosmic_listening_disposable_'))await mongoose.connection.dropDatabase();await mongoose.disconnect();}
+ }finally{if(mongoose.connection.name===name&&name.startsWith('cosmic_li_test_'))await mongoose.connection.dropDatabase();await mongoose.disconnect();}
 });

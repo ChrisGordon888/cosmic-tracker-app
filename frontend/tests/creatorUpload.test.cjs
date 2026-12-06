@@ -31,6 +31,9 @@ test('Real session decoding and SDK issuance enforce fresh creator permissions a
   assert.equal(getPayloadFromClientToken((await commerce.json()).clientToken).maximumSizeInBytes,20*1024*1024);
   assert.equal((await POST(request(body('commerce-images/fixture.svg'),cookie))).status,400);
   assert.equal((await POST(request(body('commerce-images/fixture.wav'),cookie))).status,400);
+  const sdkV2Body=body();delete sdkV2Body.payload.callbackUrl;
+  const sdkV2Response=await POST(request(sdkV2Body,cookie));assert.equal(sdkV2Response.status,200);
+  assert.equal(getPayloadFromClientToken((await sdkV2Response.json()).clientToken).onUploadCompleted.callbackUrl,endpoint);
   const foreignCallback=body();foreignCallback.payload.callbackUrl='https://example.invalid/api/upload';assert.equal((await POST(request(foreignCallback,cookie))).status,400);
   assert.equal((await POST(request(body(),cookie,{origin:'https://example.invalid'}))).status,403);
   assert.equal((await POST(request({...body(),padding:'x'.repeat(17000)},cookie))).status,413);

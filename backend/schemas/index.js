@@ -1,6 +1,6 @@
-const { gql } = require("apollo-server-express");
+const { parse } = require("graphql");
 
-const typeDefs = gql`
+const typeDefs = parse(`
   # 🌟 Sacred Yes
   type SacredYes {
     id: ID!
@@ -1073,6 +1073,6 @@ const typeDefs = gql`
       artifacts: [BoardArtifactInput!]!
     ): [BoardArtifact!]!
   }
-`;
+`);
 
 module.exports = typeDefs;

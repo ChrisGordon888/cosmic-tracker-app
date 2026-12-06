@@ -1,12 +1,15 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import {artistFocusFrame} from '@/lib/artistFocusFrame';
+import {artistOrbitPolicy} from '@/lib/artistOrbitControls';
+import {artistPortraitDistance} from '@/lib/artistAtlasNavigation';
 import {createArtistHierarchy,type ArtistAnchorLink} from '@/lib/artistHierarchy';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { livingUniverse } from '@/lib/livingUniverse';
 type Universe = ReturnType<typeof livingUniverse>;
-type Props = { universe: Universe; selectedId: string; onSelect: (id: string) => void; onFailure: () => void; reduced: boolean; overview: number; structure?: {label:string}; presentation?: { connectionLabel: string; songStates: Record<string, string>; artistName?: string; artistArtwork?: string | null; unavailableIds?: string[] }; onPath?: (a: string, b: string) => void; onRealm?: (id: number | null) => void };
+type Props = { onFocusUnavailable?:()=>void; focusRequest?: {id:string;sequence:number}|null; mobile?: boolean; zoomRequest?: {sequence:number;factor:number}; universe: Universe; selectedId: string; onSelect: (id: string) => void; onFailure: () => void; reduced: boolean; overview: number; structure?: {label:string}; presentation?: { connectionLabel: string; songStates: Record<string, string>; artistName?: string; artistArtwork?: string | null; unavailableIds?: string[] }; onPath?: (a: string, b: string) => void; onRealm?: (id: number | null) => void };
 
 /** One renderer per mount. Data reconciliation never replaces the camera or controls. */
 export default function UniverseScene(props: Props) {
@@ -18,17 +21,18 @@ export default function UniverseScene(props: Props) {
         try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); }
         catch { current.current.onFailure(); return; }
         let disposed = false, frame = 0, dirty = true, visible = true, lastFrame = 0;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); renderer.setClearColor(0x071322, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, current.current.mobile ? 1 : 1.5)); renderer.setClearColor(0x071322, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.domElement.setAttribute('aria-label', 'Musical universe. Drag to orbit, scroll to zoom. Song and connection buttons provide keyboard access.');
         element.appendChild(renderer.domElement);
         const scene = new THREE.Scene();
         const environment = new RoomEnvironment(), generator = new THREE.PMREMGenerator(renderer), environmentMap = generator.fromScene(environment, .04);
         scene.environment = environmentMap.texture; environment.dispose(); generator.dispose();
         const camera = new THREE.PerspectiveCamera(42, 1, .1, 200); camera.position.set(0, 4, 40);
-        const controls = new OrbitControls(camera, renderer.domElement);
+        const inputSurface:HTMLElement=current.current.presentation?element:renderer.domElement;
+        const controls = new OrbitControls(camera, inputSurface);
         controls.enableDamping = false; controls.enablePan = false; controls.enableZoom = true;
         controls.minDistance = 9; controls.maxDistance = 110; controls.minPolarAngle = .3; controls.maxPolarAngle = Math.PI - .3;
-        controls.rotateSpeed = .65; controls.zoomSpeed = .7;
+        Object.assign(controls,artistOrbitPolicy(!!current.current.mobile,current.current.reduced)); controls.screenSpacePanning=true;
         scene.add(new THREE.HemisphereLight(0xdcefff, 0x142644, 3));
         const key = new THREE.DirectionalLight(0xc7e8ff, 5); key.position.set(4, 12, 10); scene.add(key);
         const rim = new THREE.PointLight(0x729cdc, 80, 55); rim.position.set(-9, 4, -8); scene.add(rim);
@@ -54,6 +58,9 @@ export default function UniverseScene(props: Props) {
         const regionLabels = new Map<string, HTMLButtonElement>();
         type Path = { edge: Universe['edges'][number]; curve: THREE.QuadraticBezierCurve3; mesh: THREE.Mesh<THREE.TubeGeometry, THREE.MeshBasicMaterial>; hit: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>; spark: THREE.Mesh; label: HTMLButtonElement; lastA: THREE.Vector3; lastB: THREE.Vector3 };
         let paths: Path[] = [], model: Universe | null = null, pathKey = '', lastFocus = '', lastScale = '', lastContext = '', lastQuiet = false, activated = 0;
+        let lastFocusCommand=-1;
+        let lastMobile=current.current.mobile;
+        let lastZoom = current.current.zoomRequest?.sequence, resized = false;
         let lastOverview = current.current.overview, lastPresentation = current.current.presentation;
         let ambientTime = 0, previousTime = 0;
         let transition = false; const destination = camera.position.clone(), target = controls.target.clone();
@@ -94,8 +101,9 @@ export default function UniverseScene(props: Props) {
                     const texture = monogram(source.title), face = new THREE.MeshStandardMaterial({ map: texture, roughness: .48, metalness: .15, emissive: new THREE.Color(source.color), emissiveIntensity: .08 });
                     const sleeve = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.52), face); sleeve.position.z = .12; group.add(sleeve);
                     const halo = new THREE.MeshBasicMaterial({ color: source.color, transparent: true, opacity: .6 }); const ring = new THREE.Mesh(new THREE.TorusGeometry(1.22, .025, 6, 64), halo); ring.position.z = .11; group.add(ring);
-                    shell.userData.trackId = sleeve.userData.trackId = source.id;
-                    const label = document.createElement('button'); label.type = 'button'; label.className = 'universe-song-label'; label.onclick = () => current.current.onSelect(source.id); layer.appendChild(label);
+                    group.userData.trackId = ring.userData.trackId = shell.userData.trackId = sleeve.userData.trackId = source.id;
+                    const hit=new THREE.Mesh(new THREE.SphereGeometry(1.26,16,12),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));hit.userData.trackId=source.id;group.add(hit);
+                    const label = document.createElement('button'); label.type = 'button'; label.className = 'universe-song-label'; label.onclick = () => activateSong(source.id); layer.appendChild(label);
                     n = { group, base: new THREE.Vector3(...source.position), target: new THREE.Vector3(...source.position), face, halo, label, texture, source }; nodes.set(source.id, n);
                 }
                 n.source = source; n.base.fromArray(source.position); n.label.textContent = source.title; n.label.title = `${source.title} · ${source.realmName}`; n.label.style.borderColor = source.color; n.halo.color.set(source.color); n.face.emissive.set(source.color);
@@ -145,32 +153,44 @@ export default function UniverseScene(props: Props) {
             const region = view.regions.find(r => r.id === (view.realmId ?? null));
             const center = current.current.presentation && view.scale === 'realm' && region ? new THREE.Vector3(...region.position) : members.length ? bounds.getCenter(new THREE.Vector3()) : view.scale === 'realm' && region ? new THREE.Vector3(...region.position) : new THREE.Vector3();
             const size = members.length ? bounds.getSize(new THREE.Vector3()) : new THREE.Vector3(12, 8, 8);
-            const distance = Math.min(100, Math.max(20, Math.max(size.y + 7, (size.x + 7) / Math.max(.5, camera.aspect)) / .7 + size.z / 2));
-            return { position: center.clone().add(new THREE.Vector3(0, 3, distance)), target: center };
+            const distance = current.current.mobile ? artistPortraitDistance(size.x,size.y,size.z,camera.aspect) : Math.min(100, Math.max(20, Math.max(size.y + 7, (size.x + 7) / Math.max(.2, camera.aspect)) / .7 + size.z / 2));
+            if(current.current.mobile){controls.maxDistance=Math.max(110,distance*1.5);camera.far=Math.max(200,distance*3);camera.updateProjectionMatrix();}
+            return { position: center.clone().add(new THREE.Vector3(0, current.current.mobile?0:3, distance)), target: center };
         }
-        const resize = () => { const { width, height } = element.getBoundingClientRect(); renderer.setSize(width, height); camera.aspect = width / Math.max(1, height); camera.updateProjectionMatrix(); dirty = true; };
+        const resize = () => { const { width, height } = element.getBoundingClientRect(); renderer.setSize(width, height); camera.aspect = width / Math.max(1, height); camera.updateProjectionMatrix(); resized = true; dirty = true; };
         const observer = new ResizeObserver(resize); observer.observe(element); resize();
         const intersection = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? true; dirty = true; }); intersection.observe(element);
         const userMove = () => { transition = false; dirty = true; };
         controls.addEventListener('start', userMove); controls.addEventListener('change', () => { dirty = true; });
-        const ray = new THREE.Raycaster(); ray.params.Line = { threshold: .45 }; const pointer = new THREE.Vector2(); let down = [0, 0];
-        const pointerDown = (e: PointerEvent) => { down = [e.clientX, e.clientY]; };
+        const ray = new THREE.Raycaster(); ray.params.Line = { threshold: .45 }; const pointer = new THREE.Vector2(); let down = [0, 0]; const pointers=new Set<number>(); let dragged=false;
+        let lastActivation={id:'',time:-Infinity};
+        function activateSong(id:string){const time=performance.now();if(!nodes.has(id)||current.current.presentation?.unavailableIds?.includes(id))return;if(lastActivation.id===id&&time-lastActivation.time<300)return;lastActivation={id,time};current.current.onSelect(id);}
+        let beganOnControl=false, inertiaUntil=0;
+        const pointerDown = (e: PointerEvent) => { pointers.add(e.pointerId);if(pointers.size===1){down=[e.clientX,e.clientY];dragged=performance.now()<inertiaUntil;beganOnControl=e.target instanceof Element&&!!e.target.closest('button,a,input');}else dragged=true; };
         const pointerUp = (e: PointerEvent) => {
+            if(dragged)inertiaUntil=performance.now()+180;const known=pointers.has(e.pointerId);pointers.delete(e.pointerId); if(!known||dragged||beganOnControl)return;
             if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
             const rect = renderer.domElement.getBoundingClientRect(); pointer.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1); camera.updateMatrixWorld(); scene.updateMatrixWorld(true); ray.setFromCamera(pointer, camera);
-            const record = ray.intersectObjects([...nodes.values()].map(n => n.group), true).find(h => h.object.userData.trackId);
-            if (record) { if (!current.current.presentation?.unavailableIds?.includes(record.object.userData.trackId)) current.current.onSelect(record.object.userData.trackId); return; }
-            const realmHit=ray.intersectObjects([...realmSpheres.values()], false)[0];if(realmHit){current.current.onRealm?.(realmHit.object.userData.realmId);return;}
+            // Nearest opaque identity wins, including non-song foreground anchors.
+            const hit=ray.intersectObjects(([...nodes.values()].map(n=>n.group) as THREE.Object3D[]).concat([...realmSpheres.values()],artistCore?[artistCore]:[]),true)[0];
+            if(hit){const id=hit.object.userData.trackId;if(id){activateSong(id);return;}if(hit.object.userData.realmId!==undefined){current.current.onRealm?.(hit.object.userData.realmId);return;}return;}
             const path = ray.intersectObjects(paths.map(p => p.hit))[0]; if (path) current.current.onPath?.(...path.object.userData.path as [string, string]);
         };
+        const pointerMove=(e:PointerEvent)=>{if(pointers.has(e.pointerId)&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)dragged=true;};
+        const suppressDragClick=(e:MouseEvent)=>{if(dragged&&e.detail!==0){e.preventDefault();e.stopPropagation();}};inputSurface.addEventListener('click',suppressDragClick,true);
+        const pointerCancel=()=>{pointers.clear();dragged=true;};
+        inputSurface.addEventListener('pointermove',pointerMove);inputSurface.addEventListener('pointercancel',pointerCancel);
         const lost = (e: Event) => { e.preventDefault(); current.current.onFailure(); };
-        renderer.domElement.addEventListener('pointerdown', pointerDown); renderer.domElement.addEventListener('pointerup', pointerUp); renderer.domElement.addEventListener('webglcontextlost', lost);
+        inputSurface.addEventListener('pointerdown', pointerDown); inputSurface.addEventListener('pointerup', pointerUp); renderer.domElement.addEventListener('webglcontextlost', lost);
         function draw(time: number) {
             if (disposed) return; frame = requestAnimationFrame(draw); if (!visible || document.hidden || time - lastFrame < 32) return; lastFrame = time;
-            const { universe, selectedId, reduced } = current.current;
+            const { universe, selectedId, reduced: reducedMotion } = current.current;
+            const reduced=reducedMotion||!!current.current.mobile; // No idle mobile animation.
+            Object.assign(controls,artistOrbitPolicy(!!current.current.mobile,reducedMotion));
             if (lastPresentation !== current.current.presentation) { dirty = true; lastPresentation = current.current.presentation; }
             if (model !== universe) reconcile(universe);
-            const reframe = lastOverview !== current.current.overview; lastOverview = current.current.overview;
+            const mobileChanged=lastMobile!==current.current.mobile;lastMobile=current.current.mobile;if(mobileChanged){renderer.setPixelRatio(Math.min(window.devicePixelRatio,lastMobile?1:1.5));resize();}
+            const reframe = mobileChanged || lastOverview !== current.current.overview || (resized && !!current.current.mobile); resized=false; lastOverview = current.current.overview;
             const focused = universe.scale === 'song', focusKey = focused ? selectedId : '';
             if (reframe || focusKey !== lastFocus || universe.scale !== lastScale || universe.contextKey !== lastContext) {
                 if (lastScale && lastScale !== 'song') cameras.set(lastContext, { position: camera.position.clone(), target: controls.target.clone() });
@@ -182,12 +202,28 @@ export default function UniverseScene(props: Props) {
                     target.copy(base).add(focusOffset).lerp(saved.target, .22);
                     destination.copy(target).add(camera.position.clone().sub(controls.target).normalize().multiplyScalar(25));
                 } else { target.copy(saved.target); destination.copy(saved.position); }
+                if(current.current.mobile){controls.enableDamping=false;controls.update();controls.enableDamping=!reducedMotion;}
                 transition = true; activated = time; dirty = true; lastFocus = focusKey; lastScale = universe.scale; lastContext = universe.contextKey;
             }
+            const command=current.current.focusRequest;
+            if(command&&command.sequence!==lastFocusCommand){
+                const node=nodes.get(command.id);
+                if(!node){lastFocusCommand=command.sequence;current.current.onFocusUnavailable?.();}
+                if(node){
+                    lastFocusCommand=command.sequence;
+                    // Flush residual OrbitControls deltas before taking camera ownership.
+                    controls.enableDamping=false;controls.update();
+                    const framing=artistFocusFrame(node.group.position,camera.position,controls.target,camera.aspect);
+                    target.copy(framing.target);destination.copy(framing.position);
+                    transition=true;dirty=true;activated=time;
+                }
+            }
+            if(lastZoom!==current.current.zoomRequest?.sequence){lastZoom=current.current.zoomRequest?.sequence;const offset=camera.position.clone().sub(controls.target);offset.setLength(Math.max(controls.minDistance,Math.min(controls.maxDistance,offset.length()*(current.current.zoomRequest?.factor??1))));camera.position.copy(controls.target).add(offset);transition=false;dirty=true;}
+            if(current.current.mobile && !transition && controls.update())dirty=true;
             if (reduced && !dirty && reduced === lastQuiet && !transition) return;
             lastQuiet = reduced; dirty = false;
-            if (transition) { camera.position.lerp(destination, reduced ? 1 : .09); controls.target.lerp(target, reduced ? 1 : .09); if (camera.position.distanceTo(destination) < .03) transition = false; }
-            controls.update();
+            if (transition) { camera.position.lerp(destination, reducedMotion ? 1 : .09); controls.target.lerp(target, reducedMotion ? 1 : .09); if (camera.position.distanceTo(destination) < .03 && controls.target.distanceTo(target)<.03) {camera.position.copy(destination);controls.target.copy(target);transition = false;} }
+            if(!current.current.mobile||transition)controls.update();
             // Bounded core/halo motion leaves song targets and shared-World curves stable.
             const elapsed=previousTime?Math.min(time-previousTime,64):0;previousTime=time;
             if(!reduced)ambientTime+=elapsed;
@@ -261,7 +297,7 @@ export default function UniverseScene(props: Props) {
             try { renderer.render(scene, camera); } catch { current.current.onFailure(); }
         }
         frame = requestAnimationFrame(draw);
-        return () => { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); intersection.disconnect(); controls.dispose(); renderer.domElement.removeEventListener('pointerdown', pointerDown); renderer.domElement.removeEventListener('pointerup', pointerUp); renderer.domElement.removeEventListener('webglcontextlost', lost); free(scene); nodes.forEach(n => n.texture.dispose()); publicCoreTexture?.dispose(); environmentMap.dispose(); renderer.dispose(); renderer.domElement.remove(); layer.remove(); };
+        return () => { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); intersection.disconnect(); controls.dispose();inputSurface.removeEventListener('click',suppressDragClick,true); inputSurface.removeEventListener('pointermove',pointerMove);inputSurface.removeEventListener('pointercancel',pointerCancel); inputSurface.removeEventListener('pointerdown', pointerDown); inputSurface.removeEventListener('pointerup', pointerUp); renderer.domElement.removeEventListener('webglcontextlost', lost); free(scene); nodes.forEach(n => n.texture.dispose()); publicCoreTexture?.dispose(); environmentMap.dispose(); renderer.dispose(); renderer.domElement.remove(); layer.remove(); };
     }, []);
     return <div ref={host} className="universe-canvas" />;
 }
