@@ -8,10 +8,10 @@ function handoff(tracks,index=0){
  const out={},calls=[];
  const availability=page.slice(page.indexOf('function getTrackAvailability('),page.indexOf('\nexport default',page.indexOf('function getTrackAvailability(')));
  const actions=page.slice(page.indexOf('    const toPlayerTrack ='),page.indexOf('\n    return (\n        <main',page.indexOf('    const toPlayerTrack =')));
- vm.runInNewContext(compile(availability+actions+'\nexports.play=playReleaseTrack;'),{exports:out,getMusicAvailability,playerRealm,isCreatorView:false,isSignedInForMusic:false,releaseTracks:tracks,world:{slug:'world',title:'Fixture'},getPlayerArtworkUrl:()=>null,playOrToggleTrack:(...args)=>calls.push(args)});
+ vm.runInNewContext(compile(availability+actions+'\nexports.play=playReleaseTrack;'),{exports:out,...require('../../shared/publicAudioSource'),getMusicAvailability,playerRealm,isCreatorView:false,isSignedInForMusic:false,releaseTracks:tracks,world:{slug:'world',title:'Fixture'},getPlayerArtworkUrl:()=>null,playOrToggleTrack:(...args)=>calls.push(args)});
  out.play(tracks[index]);return calls[0];
 }
-const track=(title,realmId=303,visibility='listed')=>({id:title,title,realmId,visibility,audioUrl:'/song.mp3',accessTier:'public',playbackStatus:'playable'});
+const track=(title,realmId=303,visibility='listed')=>({id:title,title,realmId,visibility,audioUrl:'https://example.invalid/song.mp3',accessTier:'public',playbackStatus:'playable'});
 const titles=q=>Array.from(q,t=>t.trackTitle);
 for(const [name,tracks,expected] of [
  ['Break the Code',['hardcoded','losing my mind','HardWay'].map(t=>track(t)),['hardcoded','losing my mind','HardWay']],

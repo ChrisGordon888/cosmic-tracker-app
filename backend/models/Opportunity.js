@@ -6,7 +6,7 @@ const OpportunitySchema = new mongoose.Schema({
         paymentAccount: { type: String, immutable: true }, paymentEnvironment: { type: String, immutable: true },
         commerceOffer: String,
         inquiryId: String, fingerprint: String, name: String, email: String, offer: String,
-        context: String, links: String, timeline: String, notification: String,
+        intent: String, contactPreference: String, context: String, links: String, timeline: String, notification: String,
         approval: String, scope: String, agreement: String, amountCents: Number, approvedAt: Date,
         attemptAt: { type: Date, default: null }, sessionId: { type: String, default: null }, checkoutUrl: String,
         revision: { type: Number, default: 0 }, paymentStatus: String, paymentIntentId: String, invoiceId: String, checkedAt: { type: Date, default: null },

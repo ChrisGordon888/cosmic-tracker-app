@@ -38,3 +38,39 @@ test('Extracted inquiry client renders service selection and form without changi
  assert.match(html,/<form/);assert.match(html,/value="creative-direction-session" selected/);assert.match(html,/Send inquiry/);assert.match(html,/Back to Services/);assert.match(html,/type="email"/);
  const route=fs.readFileSync('src/app/services/inquire/page.tsx','utf8');assert.match(route,/<ServicesInquiryClient \/>/);assert.doesNotMatch(route,/use client|force-dynamic/);
 });
+
+test('durable inquiry keeps its reference on notification failure and retry',async()=>{
+ const api={exports:{}}, code=ts.transpileModule(fs.readFileSync('src/pages/api/services-inquiry.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+ let saved=false,accepted=false,notifications=0;
+ const inquiryId='11111111-1111-4111-8111-111111111111';
+ const deps={validateInquiry,persistEngagement:async data=>{
+   if(!saved)throw Error('offline');
+   return 'COS-'+data.inquiryId;
+ },sendInquiry:async()=>{notifications++;return {ok:accepted,status:accepted?200:502}}};
+ vm.runInNewContext(`(function(require,module,exports){${code}})`,{process:{env:{}}})(()=>deps,api,api.exports);
+ const run=()=>api.exports.default({method:'POST',headers:{},body:{...good,inquiryId}},{setHeader(){},status(){return this},json(data){return data}});
+ assert.equal((await run()).reference,undefined);
+ assert.equal(notifications,0);
+ saved=true;
+ const pending=await run();
+ assert.equal(pending.notification,'pending');
+ assert.equal(pending.reference,'COS-'+inquiryId);
+ assert.equal(pending.ok,false);
+ accepted=true;
+ const retry=await run();
+ assert.equal(retry.reference,pending.reference);
+ assert.equal(retry.notification,'accepted');
+});
+
+test('service paths preserve intent and keep commercial routes in public navigation',()=>{
+ const {serviceIntent}=load('src/lib/serviceOffers.ts');
+ assert.equal(serviceIntent('creative-direction-session'),'book');
+ assert.equal(serviceIntent('artist-world-audit'),'quote');
+ assert.equal(serviceIntent('song-project-development-pack'),'quote');
+ assert.equal(serviceIntent('music-daw-workflow-lesson'),'request');
+ assert.equal(serviceIntent('not-sure'),'question');
+ const {isPublicJourney}=load('src/lib/publicJourney.ts');
+ assert.ok(isPublicJourney('/services/inquire'));
+ assert.ok(isPublicJourney('/services/payment-return'));
+ assert.equal(isPublicJourney('/creator/engagements'),false);
+});

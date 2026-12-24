@@ -77,6 +77,7 @@ function renderPage(relative, responses, auth = false, stateOverrides) {
     if(name==='@/components/creator/SelectedWorlds')return {__esModule:true,default:()=>null,PublicWorlds:()=>null};
     if(name.startsWith('@/components/'))return {__esModule:true,default:()=>null};
     if(name.startsWith('@/'))return load(name.slice(2)+'.ts');
+    if(name.endsWith('/shared/publicAudioSource'))return require('../../shared/publicAudioSource');
     return require(name);
   }
   const source=fs.readFileSync(path.join(__dirname,'../src',relative),'utf8');

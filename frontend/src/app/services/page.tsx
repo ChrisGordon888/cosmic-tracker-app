@@ -1,47 +1,76 @@
 import PublicAtmosphere from '@/components/public/PublicAtmosphere';
+import StudioPlate from '@/components/services/StudioPlate';
 import Link from 'next/link';
-import { SERVICE_OFFERS } from '@/lib/serviceOffers';
+import Image from 'next/image';
+import { SERVICE_OFFERS, serviceIntent } from '@/lib/serviceOffers';
 import '@/styles/servicesPage.css';
 
+const directions = [
+    ['creative-direction-session','Bring one song at any stage. Work with Christopher on its writing, structure or delivery and decide which ideas to keep developing.', 'Request a session'],
+    ['song-project-development-pack','Have a hook but no second verse? A beat that needs a vocal arrangement? Share the recording and the part you want to work on together.', 'Request a quote'],
+    ['artist-world-audit','Give the music a place to live. Explore a release experience, a website or an artist identity shaped around the record.', 'Request a quote'],
+    ['music-daw-workflow-lesson','Walk through a recording session, a production technique or a creative workflow. Tell me what you use and where you get stuck.', 'Discuss a lesson'],
+];
+
 export default function ServicesPage() {
-    return <main className="services-page service-session public-surface">
+    return <main className="studio public-surface">
         <PublicAtmosphere source="/cosmic-lava-lamp.mp4" tone="services" />
-        <section className="services-hero">
-            <p className="services-kicker">The COSMIC studio · with Christopher</p>
-            <h1>Bring the song.<span>Find what it wants to become.</span></h1>
-            <p className="services-intro">A focused creative-development session.<br />Protect what makes it yours. Sharpen what comes next.</p>
-            <p className="session-pilot">{SERVICE_OFFERS.find(offer=>offer.slug==='creative-direction-session')?.price}</p>
-            <div className="public-actions"><Link href="/services/inquire?offer=creative-direction-session&intent=question" className="public-action">Ask about a session →</Link><a href="#services" className="public-link">Find your way in ↓</a></div>
-        </section>
-        <section id="services" className="studio-services public-width" aria-labelledby="studio-services-title">
-            <p className="services-kicker">Four ways into the work</p>
-            <h2 id="studio-services-title">Start where you are.</h2>
-            <p>One focused session, a song that needs developing, a world taking shape, or a skill you want to build.</p>
-            <div className="studio-service-grid">{SERVICE_OFFERS.filter(offer=>offer.slug!=='not-sure').map(offer=><article key={offer.slug}>
-                <p className="services-kicker">{offer.price}</p><h3>{offer.label}</h3><p>{offer.short}</p>
-                <p className="studio-service-fit">{offer.bestFor}</p>
-                <Link className="public-link" href={`/services/inquire?offer=${offer.slug}&intent=question`}>Discuss {offer.slug==='creative-direction-session'?'the pilot':'this work'} →</Link>
-            </article>)}</div>
-            <p>Beyond the pilot, scope, deliverables, timing and price are agreed individually. An inquiry does not reserve availability.</p>
-            <Link href="/services/inquire?offer=not-sure" className="public-link">Not sure which fits? Start a conversation →</Link>
-        </section>
-        <section id="session" className="session-progression" aria-label="Your creative-development session">
-            <div><p className="services-kicker">01 / Bring</p><h2>What exists now.</h2><p>One song in any shape.</p><ul>{['Beat', 'Rough demo', 'Hook / verse', 'Voice memo', 'Lyrics'].map(item => <li key={item}>{item}</li>)}</ul></div>
-            <div><p className="services-kicker">02 / Develop</p><h2>Find the anchor.</h2><p>Work with Christopher on the choices that make the record distinct.</p><ul>{['Writing', 'Structure', 'Melody / cadence', 'Performance', 'Artistic direction'].map(item => <li key={item}>{item}</li>)}</ul></div>
-            <div><p className="services-kicker">03 / Leave with</p><h2>A clearer record.<br />Specific next moves.</h2><p>What to protect. What to deepen.<br />What to cut. What to do next.</p></div>
-        </section>
-        <section className="session-world" aria-labelledby="song-outward">
-            <div><p className="services-kicker">When the song is ready</p><h2 id="song-outward">Let its identity<br />reach outward.</h2><p>COSMIC can help shape an initial expression of the larger artistic world around the music. Bring visuals and context if you have them.</p><p>If the song needs more development, the session ends with direction and next actions. The song comes first.</p><p className="session-boundary">Additional production, engineering, mix/master and custom world development can be scoped separately.</p></div>
-            <Link href="/releases/sirens-in-neverland" className="session-example"><img src="/sirensInNeverland.jpg" alt="SIRENS in Neverland release artwork" width="400" height="400" loading="lazy" /><span>Christopher’s music · SIRENS in Neverland</span><strong>Explore the release world →</strong></Link>
-        </section>
-        <section className="studio-engagement public-width" aria-labelledby="engagement-title">
-            <p className="services-kicker">From first hello to working together</p><h2 id="engagement-title">A clear path into the studio.</h2>
-            <ol><li><strong>Share the starting point.</strong><p>Choose a service and send your context. Links and a few honest notes are enough.</p></li><li><strong>Agree on the work.</strong><p>Confirm fit, deliverables, timing and price by email before making plans.</p></li><li><strong>Arrange the session and billing.</strong><p>Scheduling details and an invoice or secure payment link are shared separately once the scope is agreed. Never send card details through the inquiry form.</p></li></ol>
-            <p>A submitted inquiry is not a confirmed booking. Custom production, engineering, mix/master and digital builds are not included in the pilot unless explicitly agreed.</p>
-            <Link href="/demo/world" className="public-link">Explore Low Tide · a fictional World Seed demonstration →</Link>
-            <p className="studio-service-fit">An example of COSMIC’s presentation tools, not a client commission or a promise of what every engagement includes.</p>
-        </section>
-        <div className="public-width public-actions"><Link href="/nexus" className="public-link">Discover more in Nexus →</Link><Link href="/creator" className="public-link">Build my own →</Link></div>
-        <p className="session-horizon">A single can become an EP, an album, a visual era. This session finds the next move—not the whole journey.</p>
+        <div className="public-width">
+            <header className="studio-stage metal-panel">
+                <div>
+                    <p className="metal-label">COSMIC Studio &nbsp; / &nbsp; Christopher Gordon</p>
+                    <h1>From a song<br/>to a <em>world.</em></h1>
+                    <p>Bring a rough voice memo, a nearly finished record or a vision for your release. Let’s find the right way to develop it together.</p>
+                    <div className="metal-actions">
+                        <a href="#services" className="metal-button">Explore services ↓</a>
+                        <Link href="/services/inquire?offer=not-sure" className="metal-link">Ask a question →</Link>
+                    </div>
+                </div>
+                <div className="studio-master"><StudioPlate /></div>
+            </header>
+            <section id="services" aria-labelledby="offer-title">
+                <p className="metal-label">01 &nbsp; / &nbsp; Services</p>
+                <h2 id="offer-title">Where are you in the work?</h2>
+                <div className="studio-grid">
+                    {directions.map(([slug,description,action],index)=>{
+                        const offer=SERVICE_OFFERS.find(item=>item.slug===slug)!;
+                        return <article className="metal-panel" key={slug} id={index===0?'session':undefined}>
+                            <StudioPlate variant={index}/>
+                            <p className="metal-label">{index===0?offer.price:"Custom scope"}</p>
+                            <h3>{offer.label}</h3>
+                            <p>{description}</p>
+                            <Link className="metal-link" href={`/services/inquire?offer=${slug}&intent=${serviceIntent(slug)}`}
+                                aria-label={`${action} · ${offer.label}`}>{action} ↗</Link>
+                        </article>;
+                    })}
+                </div>
+                <p>One introductory session focuses on one song. Production, engineering, mixing, mastering and digital builds are scoped separately.</p>
+            </section>
+            <section className="studio-work metal-panel" aria-labelledby="work-title">
+                <Image src="/sirensInNeverland.jpg" width={600} height={600} alt="SIRENS in Neverland cover art"/>
+                <div>
+                    <p className="metal-label">02 &nbsp; / &nbsp; Christopher’s music</p>
+                    <h2 id="work-title">SIRENS in Neverland</h2>
+                    <p>Hear the record in its Release World. Explore how the artwork, sequence and setting frame the songs.</p>
+                    <Link className="metal-button" href="/releases/sirens-in-neverland">Enter the World ↗</Link>
+                    <Link href="/demo/world" className="metal-link">Low Tide · fictional World demo →</Link>
+                </div>
+            </section>
+            <section aria-labelledby="process-title">
+                <p className="metal-label">03 &nbsp; / &nbsp; Working together</p>
+                <h2 id="process-title">From first note to session.</h2>
+                <ol>
+                    <li><h3>Share the starting point</h3>Send a few notes and optional links. Keep your inquiry reference for follow-up.</li>
+                    <li><h3>Agree on the work</h3>We’ll discuss fit, scope, deliverables, timing and price by email. An inquiry reserves no time.</li>
+                    <li><h3>Confirm your session</h3>Payment and scheduling happen separately after approval. Never put card details in your inquiry.</li>
+                </ol>
+                <div className="metal-actions">
+                    <Link className="metal-button" href="/services/inquire?offer=not-sure">Help me choose →</Link>
+                    <Link className="metal-link" href="/nexus">Discover music</Link>
+                    <Link className="metal-link" href="/shop">Explore the shop</Link>
+                    <Link className="metal-link" href="/creator">Build my own</Link>
+                </div>
+            </section>
+        </div>
     </main>;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import WorkspaceIndex from "@/components/creator/WorkspaceIndex";
+
 import { projectWorkspaceGroup, projectRealmIds, type ProjectWorkspaceView } from '@/lib/projectWorkspaceView';
 import { REALM_NAMES, REALM_COLORS, type RealmId } from '@/lib/musicRegistry';
 import {usePlatformAccess} from '@/context/PlatformAccessProvider';
@@ -630,6 +632,7 @@ export default function CreatorProjectsPage() {
           </div>
         </div>
 
+        {status === "authenticated" && !error && <WorkspaceIndex area="projects" hasCatalog={releaseWorlds.length > 0} />}
         <div className="creator-projects-status-strip">
           <div>
             <span className="creator-projects-status-label">Release system</span>
@@ -896,7 +899,7 @@ export default function CreatorProjectsPage() {
             </li>;
           })}</ol>
         </details>}
-        {status === 'authenticated' && !error && releaseWorlds.length > 0 && <section aria-label="Project views" className="creator-projects-card creator-project-browser">
+        {status === 'authenticated' && !error && releaseWorlds.length > 0 && <section id="project-catalog" tabIndex={-1} aria-label="Project views" className="creator-projects-card creator-project-browser">
           <div className="creator-project-browser-header"><div><h2>Project library</h2><p>Find and manage your current work.</p></div><span>{activeWorlds.length} current</span></div>
           <label className="creator-project-search-label">Search projects <input type="search" placeholder="Search project titles…" value={projectSearch} onChange={event=>setProjectSearch(event.target.value)}/></label>
           {pinsQuery.error&&<p>Stars unavailable. <button onClick={()=>void pinsQuery.refetch()}>Retry</button></p>}{pinError&&<p role="status">{pinError} <button onClick={()=>void pinsQuery.refetch()}>Refresh pins</button></p>}

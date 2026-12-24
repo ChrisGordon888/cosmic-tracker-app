@@ -6,3 +6,10 @@ test('inquiry persists before email; storage failure prevents send; acknowledgem
  const api=load('src/pages/api/services-inquiry.ts',{},null,imports).default;
  async function run(){const res={status(n){this.code=n;return this;},json(b){this.body=b;return this;},setHeader(){}};await api({method:'POST',headers:{host:'example.test'},body:{inquiryId:'fixture'}},res);return res;}
  assert.equal((await run()).code,200);assert.deepEqual(events,['persist','email','accepted']);events=[];failStore=true;assert.equal((await run()).code,503);assert.deepEqual(events,['persist']);events=[];failStore=false;failAck=true;assert.equal((await run()).body.ok,true);assert.deepEqual(events,['persist','email','accepted']);});
+
+test('only a matching persisted backend reference releases the receipt', async()=>{
+ const env={SERVICES_BACKEND_URL:'https://api.example.test',SERVICES_INTAKE_SECRET:'fictional'};
+ const store=reference=>load('src/server/engagementIntake.ts',env,async()=>({ok:true,json:async()=>({reference})})).persistEngagement({inquiryId:'fixture'});
+ await assert.rejects(store('COS-different'));
+ assert.equal(await store('COS-fixture'),'COS-fixture');
+});

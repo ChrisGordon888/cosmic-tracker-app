@@ -179,7 +179,7 @@ export default function LandingPage() {
           </strong>
 
           <p>
-            Work with Christopher. Music, production and creative development.
+            Studio sessions, songwriting, digital worlds and lessons with Christopher.
           </p>
         </Link>
       </nav>

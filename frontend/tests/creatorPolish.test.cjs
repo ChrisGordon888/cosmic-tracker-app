@@ -18,6 +18,9 @@ function load(relative, options = {}) {
   const code = ts.transpileModule(read(relative), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
   const module = { exports: {} };
   const localRequire = name => {
+    if (name === '@/context/PlatformAccessProvider') return {usePlatformAccess:()=>({user:{id:'fixture'}})};
+    if (name === './CommercialAccess') return {useCommercialAccess:()=>({allowed:false,status:'denied'})};
+    if (name === '@/components/creator/WorkspaceIndex') return load('components/creator/WorkspaceIndex.tsx',options);
     if (name.endsWith('.css')) return {};
     if (name === 'next/link') return { __esModule: true, default: ({children, ...props}) => React.createElement('a', props, children) };
     if (name === 'next/navigation') return { usePathname: () => options.pathname ?? '/creator' };
@@ -69,23 +72,25 @@ test('Projects keep archive recovery separate and Workshop primary while preserv
   const Page = load('app/creator/projects/page.tsx').default;
   const html = renderToStaticMarkup(React.createElement(Page));
   const archive = html.slice(html.indexOf('<details class="creator-projects-card creator-project-archive"'));
-  assert.match(archive, /Archived projects \(1\)/);
+  assert.match(archive, /Archived projects<\/span><span class="creator-project-disclosure-count">1 archived/);
   assert.match(archive, /Archived work/);
   assert.match(archive, /href="\/creator\/releases\/archive\/publish"/);
   assert.doesNotMatch(archive, /Publish Release|Set Featured/);
   assert.doesNotMatch(html.slice(0, html.indexOf(archive)), /Archived work/);
   assert.match(html, /href="\/releases\/recent\/board" class="creator-projects-primary-button">Open Workshop/);
-  assert.match(html, /<summary>Project details &amp; publishing<\/summary>/);
+  assert.match(html, /<summary>Manage presentation &amp; publishing<\/summary>/);
   assert.match(html, /Prepare Release/);
 });
 
 test('Rail has real links and correct active-page state, including profile editor', () => {
   const Rail = load('components/creator/CreatorRail.tsx', {pathname:'/creator/library'}).default;
   const html = renderToStaticMarkup(React.createElement(Rail));
-  assert.match(html, /href="\/creator\/library#catalog"[^>]*aria-current="page"/);
+  assert.match(html, /href="\/creator\/library"[^>]*aria-current="page"/);
   assert.match(html, /href="\/creator\/onboarding\/profile"/);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
-  assert.equal((html.match(/<a /g) || []).length, 5);
+  const expected=load('lib/creatorNavigation.ts').visibleCreatorSections(false).flatMap(s=>s.items.map(i=>i.href));
+  for (const route of [...expected,'/nexus','/services','/shop','/media']) assert.ok(html.includes('href="'+route+'"'));
+  assert.doesNotMatch(html,/creator\/(engagements|media|marketplace)/);
 });
 
 test('Tour identity is owner-scoped and Workshop V2 targets only real panels', () => {

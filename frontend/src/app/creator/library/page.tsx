@@ -1,5 +1,7 @@
 "use client";
 
+import WorkspaceIndex from "@/components/creator/WorkspaceIndex";
+
 import { publicWorldHref } from '@/lib/releaseSharing';
 import MediaStorageNotice from '@/components/creator/MediaStorageNotice';
 
@@ -884,6 +886,7 @@ export default function CreatorLibraryPage() {
             <button type="button" className="is-primary" onClick={() => audioInputRef.current?.click()} disabled={isUploadingSongs}>+ Add Music</button>
           </div>
         </header>
+        <WorkspaceIndex area="library"/>
         <CatalogArtistReview tracks={filteredTracks} worlds={releases} onListen={playLibraryTrack} onSaved={refetch} onManage={track=>{setPresenceTrackId(track.id);const panel=document.getElementById("publishing-tools") as HTMLDetailsElement|null;if(panel)panel.open=true;}}/>
         <details className="creator-library-organize" id="publishing-tools"><summary>Publishing · Public Presence &amp; Worlds</summary>
           <PublicCurationReview onManage={(id,action)=>{const track=tracks.find(t=>t.id===id);if(!track)return;if(action==="catalog"){setVaultQueue([id]);setVaultIndex(0);}else if(action==="placement"){setSearch(track.title);requestAnimationFrame(()=>{const button=document.getElementById(`repair-${id}`);let parent=button?.parentElement;while(parent){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement;}button?.scrollIntoView({block:'center'});button?.focus();});}else{openOrganizer(track);}}} onClearFocus={()=>setPresenceTrackId(null)} focusTrackId={presenceTrackId} tracks={tracks} worlds={releases} onSaved={refetch}/>

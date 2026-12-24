@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "@/styles/publicPrimitives.css";
+import "@/styles/cohesion.css";
 import ApolloWrapper from "@/components/ApolloWrapper";
 import CosmicTopNav from "@/components/CosmicTopNav";
 import SessionWrapper from "@/components/SessionWrapper";

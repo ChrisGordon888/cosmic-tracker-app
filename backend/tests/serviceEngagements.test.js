@@ -82,3 +82,14 @@ test('disabled mode cannot create checkout or accept webhook',async()=>{
 });
 
 test('free discovery can precede approval; unpaid paid-session booking cannot confirm',async()=>{const f=fixture();await f.service.intake(inquiry);const input={sessionKind:'discovery',scheduling:'confirmed',sessionAt:'2030-01-01T18:00:00Z',sessionTimeZone:'America/Chicago'};await f.service.recordBooking(id,input);assert.equal(f.record.engagement.approval,'inquiry');await assert.rejects(()=>f.service.recordBooking(id,{...input,sessionKind:'paid-session'}));assert.equal(f.record.engagement.sessionKind,'discovery');});
+
+test('saved inquiry keeps contact and intent when email is pending, with immutable retries', async () => {
+  const {service} = fixture();
+  const data = {...inquiry, intent:'quote', contactPreference:'Email is best'};
+  const {engagement} = await service.intake(data);
+  assert.equal(engagement.notification,'pending');
+  assert.equal(engagement.intent,data.intent);
+  assert.equal(engagement.contactPreference,data.contactPreference);
+  await service.intake(data);
+  await assert.rejects(service.intake({...data,intent:'book'}),/different details/);
+});

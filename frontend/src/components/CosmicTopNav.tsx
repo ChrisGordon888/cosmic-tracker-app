@@ -13,7 +13,7 @@ import { publicDestinations, isPublicJourney, isPublicWorld } from "@/lib/public
 
 type NavItem = { href: string; label: string; description: string };
 
-const publicItems: NavItem[] = publicDestinations;
+const publicItems: NavItem[] = publicDestinations.filter(item => item.href !== "/creator");
 const deeperItems: NavItem[] = [
     { href: "/find-your-realm", label: "Align", description: "Find your current realm" },
     { href: "/scroll", label: "Scroll", description: "Reflection and story" },
@@ -36,7 +36,7 @@ const adminItems: NavItem[] = [
 function isRouteActive(pathname: string | null, href: string) {
     if (!pathname) return false;
     href = href.split("#")[0];
-    if (href === "/") return pathname === "/";
+    if (href === "/" || href === "/creator") return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -79,7 +79,7 @@ export default function CosmicTopNav({ title }: { title?: string }) {
     );
 
     return (
-        <header className={`sticky top-0 z-50 border-b border-white/10 bg-[#070A12]/90 backdrop-blur-xl ${publicSurface ? 'public-nav' : ''} ${worldSurface ? 'is-world' : ''}`} onKeyDown={event => {
+        <header className={`cosmic-chrome sticky top-0 z-50 border-b border-white/10 bg-[#070A12]/90 backdrop-blur-xl ${publicSurface ? 'public-nav' : ''} ${worldSurface ? 'is-world' : ''}`} onKeyDown={event => {
             if (event.key === 'Escape' && isOpen) { setIsOpen(false); menuButton.current?.focus(); }
         }}>
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
@@ -90,7 +90,7 @@ export default function CosmicTopNav({ title }: { title?: string }) {
                     <Link href="/" className="public-wordmark text-lg font-semibold tracking-[0.28em] text-white" onClick={() => setIsOpen(false)}>COSMIC</Link>
                     {isOpen && (
                         <nav id="cosmic-navigation-menu" aria-label="All destinations" className="absolute left-0 top-14 max-h-[calc(100vh-5rem)] w-[min(88vw,340px)] overflow-y-auto rounded-2xl border border-white/10 bg-[#090D17]/95 p-2 shadow-2xl backdrop-blur-xl">
-                            {renderItems("Explore", publicItems, "text-[#DCBA5C]/80")}
+                            {renderItems("Explore", canAccessCreatorOS ? publicItems : publicDestinations, "text-[#DCBA5C]/80")}
                             <details className="public-nav-secondary"><summary>More to explore</summary>{renderItems("Reflection", deeperItems, "text-white/50")}</details>
                             {isAuthenticated && (<><div className="mx-3 my-2 border-t border-white/10" />{renderItems("Your Space", memberItems, "text-[#A884FF]/80")}</>)}
                             {!accessLoading && canAccessCreatorOS && (<><div className="mx-3 my-2 border-t border-white/10" />{renderItems("Creator OS", creatorItems, "text-[#7ED3FF]/80")}</>)}

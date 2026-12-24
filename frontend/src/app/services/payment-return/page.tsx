@@ -1,2 +1,12 @@
 import Link from 'next/link';
-export default function PaymentReturn(){return <main style={{maxWidth:680,margin:'5rem auto',padding:24}}><h1>Back from checkout.</h1><p>This page does not confirm a payment or booking. COSMIC verifies payment with Stripe separately. Keep your Stripe receipt and contact Christopher in your existing inquiry thread to arrange the agreed next step.</p><p>A sandbox Checkout payment is not a real purchase. Returning here does not establish whether your payment succeeded.</p><Link href="/services">Return to Services →</Link></main>;}
+
+export default function PaymentReturn(){
+    return <main className="studio-return metal-panel">
+        <p className="metal-label">COSMIC Studio / Checkout</p>
+        <h1>Back from checkout</h1>
+        <p>Payment status is unconfirmed on this page. COSMIC checks with Stripe separately. A sandbox payment is a test only.</p>
+        <h2>What happens next?</h2>
+        <p>Keep any Stripe receipt and reply to Christopher in your inquiry thread with your reference. Confirm payment before trying again. Your session time is agreed separately.</p>
+        <Link className="metal-button" href="/services">Return to Services →</Link>
+    </main>;
+}

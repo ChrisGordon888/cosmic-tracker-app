@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const ts = require('typescript');
 
-const { ApolloServer } = require('../../backend/node_modules/apollo-server-express');
+const { ApolloServer } = require('../../backend/node_modules/@apollo/server');
 const typeDefs = require('../../backend/schemas');
 
 const page = fs.readFileSync(
@@ -84,6 +84,12 @@ test(
             /const UPDATE_RELEASE_TRACK = gql`([\s\S]*?)`;/
         )[1];
 
+        async function execute(request) {
+            const { body } = await server.executeOperation(request);
+            assert.equal(body.kind, 'single');
+            return body.singleResult;
+        }
+
         // Validate the actual Board mutation document against the backend schema.
         const { buildASTSchema, parse, validate } = require('graphql');
         assert.deepEqual(validate(buildASTSchema(typeDefs), parse(query)), []);
@@ -93,7 +99,7 @@ test(
 
         try {
             // Apollo should reject unsanitized __typename in the mutation input.
-            const broken = await server.executeOperation({
+            const broken = await execute({
                 query: mutation,
                 variables: {
                     input: {
@@ -117,7 +123,7 @@ test(
                 false
             );
 
-            const saved = await server.executeOperation({
+            const saved = await execute({
                 query: mutation,
                 variables: { input },
             });
@@ -125,7 +131,7 @@ test(
             assert.equal(saved.data.updateReleaseTrack.visibility, 'public');
             assert.equal(saved.data.updateReleaseTrack.playbackStatus, 'locked');
 
-            const reload = await server.executeOperation({
+            const reload = await execute({
                 query: '{getReleaseTrack(id:"fixture"){visibility playbackStatus}}',
             });
             assert.equal(reload.data.getReleaseTrack.visibility, 'public');
