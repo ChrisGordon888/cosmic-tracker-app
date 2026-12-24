@@ -1,0 +1,85 @@
+/* Public and private sleeves share an edge treatment. Leave the stages inside untouched. */
+.etching {display:block; pointer-events:none; color:var(--metal-accent);width:100%;height:auto}
+.landing-page .landing-doors {gap:1rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.landing-doors .landing-door {
+  display:grid;grid-template-columns:minmax(0,1fr) 29%;align-content:center;
+  padding:clamp(1.2rem,2.5vw,2rem);isolation:isolate;position:relative;
+  border:1px solid var(--metal-line);border-radius:var(--metal-radius);
+  background:var(--public-glass);backdrop-filter:blur(14px);overflow:hidden;
+}
+.landing-doors .landing-door .etching {grid-column:2;grid-row:1/4;align-self:center;transform:scale(1.4);transform-origin:left}
+.landing-doors .landing-door :is(strong,p,.public-label) {grid-column:1;min-height:0}
+.landing-doors .landing-door :is(strong,.public-label){color:var(--metal-accent)}
+.landing-doors .landing-door strong {font-size:clamp(1.45rem,2.4vw,2.2rem);letter-spacing:-.045em;line-height:1.1}
+.landing-doors .landing-door p{color:#d3dae4}
+.landing-door-realm{--metal-accent:#cfafff}
+.landing-door-quiet{--metal-accent:#e4e8ee}
+.landing-door-quiet:last-child{--metal-accent:var(--metal-gold)}
+.landing-page .landing-realm {border-radius:1rem;background:#11151cc9;border:1px solid var(--metal-line);padding:1rem}
+.realm-index {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:74rem;margin:1.4rem auto;gap:.5rem}
+.realm-index a {
+  display:flex;align-items:center;justify-content:center;gap:.55rem;min-height:48px;line-height:1.3;
+  background:#10141dec;border:1px solid var(--metal-line);border-radius:.8rem;
+  font:500 .85rem/1.35 var(--font-geist-sans),sans-serif;padding:.55rem;text-align:center;
+}
+.realm-index i {flex:none;width:.55rem;height:.55rem;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+.realm-index a[aria-current=page]{background:var(--metal-chrome);color:#101318}
+.realm-index a[aria-current=page] i{outline:1px solid #555}
+.nexus-hero .nexus-listen-entry{gap:1rem 1.65rem;flex-wrap:wrap}
+body .nexus-hero h1 {font:500 clamp(3.25rem,7vw,6.5rem)/1.05 var(--font-geist-sans),sans-serif}
+body .nexus-hero .public-action-primary{background:var(--metal-chrome);color:#12151b;text-shadow:none}
+body .collection-intro{padding:clamp(1.4rem,4vw,3.5rem);display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:2rem;margin-bottom:2rem}
+.collection-intro .etching {--metal-accent:var(--metal-gold)}
+.commerce-shell .collection-intro h1{font-size:clamp(2.3rem,5vw,4.65rem);margin:1rem 0;letter-spacing:-.055em;line-height:1.02}
+.commerce-shell .collection-intro nav {display:flex;flex-wrap:wrap;margin:1.25rem 0 0;gap:.25rem 1.4rem}
+body .collection-state {padding:clamp(1.5rem,5vw,4rem);max-width:60rem;margin:2rem auto;line-height:1.7}
+.collection-state :is(h1,h2){font-size:clamp(1.45rem,3vw,2.25rem);line-height:1.25;margin:.7rem 0}
+.collection-state :is(button,a){display:inline-flex;min-height:44px;align-items:center;color:var(--metal-accent)}
+.commerce-shell nav[aria-label="Shop categories"]{display:flex;flex-wrap:wrap;gap:.5rem}
+.commerce-shell .commerce-grid article{display:flex;flex-direction:column;gap:.65rem}
+.commerce-shell .commerce-grid article>a:last-child{margin-top:auto;padding-top:1rem;min-height:44px}
+body .artist-universe .artist-identity-compact{border:1px solid var(--metal-line);box-shadow:var(--metal-rim);border-radius:var(--metal-radius)}
+.artist-universe .artist-identity-compact .artist-pills,.world-surface .world-navigation{display:flex;gap:.55rem;flex-wrap:wrap}
+.artist-universe .artist-identity-compact .artist-pills a,.world-surface .world-navigation a,.creative-routes a{
+  display:inline-flex;align-items:center;min-height:44px;padding:.6rem .95rem;
+  color:var(--metal-ink);font-size:.85rem;background:#101318cc;border:1px solid var(--metal-line);border-radius:2rem;text-decoration:none
+}
+.artist-universe .artist-identity-compact .artist-pills a:first-child{background:var(--metal-chrome);color:#12151b}
+.world-surface .world-heading{border-top:1px solid var(--metal-line);padding-top:1.25rem;flex-wrap:wrap}
+.world-surface .world-heading>div{flex:1 1 22rem;min-width:0}
+.world-surface .world-eyebrow,.artist-universe .artist-identity .artist-eyebrow{color:var(--metal-gold)}
+body :is(.creator-hero,.creator-library-hero,.creator-projects-hero,.signal-board-command-bar,.intelligence-header){
+  border:1px solid var(--metal-line);background:var(--metal-surface);
+  box-shadow:var(--metal-rim);border-radius:var(--metal-radius);
+  padding:clamp(1rem,2.5vw,2rem);min-width:0;
+}
+.creator-workspace-content :is(.creator-hero,.creator-library-hero,.creator-projects-hero,.publication-heading) h1{
+  font-size:clamp(2rem,4vw,4rem);letter-spacing:-.055em;line-height:1.05;overflow-wrap:anywhere
+}
+.creator-workspace-content :is(.creator-hero,.creator-library-hero,.creator-projects-hero,.publication-heading) p:first-child,.signal-board-command-bar .signal-board-panel-kicker,.intelligence-header .intelligence-eyebrow{
+  font:500 .7rem/1.6 var(--font-geist-mono),monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--metal-gold)
+}
+.creator-workspace-content :is(.creator-projects-hero,.creator-library-hero,.publication-heading) p:last-child{color:var(--metal-muted);max-width:63ch}
+.creator-workspace-content :is(.creator-hero-actions,.creator-library-hero-actions,.creator-projects-hero-actions) :is(a,button),.signal-board-command-bar a{min-height:44px;display:inline-flex;align-items:center}
+body .creator-library-hero-actions button.is-primary,body .creator-projects-primary-button{color:#12151b;background:var(--metal-chrome)}
+body .intelligence-header,.creative-routes{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
+.creative-routes button{min-height:44px}
+body .intelligence-header{padding-block:1rem}
+body .signal-board-command-bar{padding-block:1rem;background:#11151af5}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .landing-doors .etching{transition:transform .6s ease}
+  .landing-doors a:hover .etching{transform:scale(1.5) rotate(-8deg)}
+  .realm-index a:hover,.creative-routes a:hover,.world-surface .world-navigation a:hover,.artist-identity-compact .artist-pills a:hover{border-color:var(--metal-accent)}
+}
+@media(max-width:1050px){
+  .realm-index{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .landing-doors .landing-door{grid-template-columns:minmax(0,1fr) 20%}
+}
+@media(max-width:700px){
+  .landing-page .landing-doors,.commerce-shell .collection-intro{grid-template-columns:minmax(0,1fr);gap:.8rem}
+  .landing-doors .landing-door{grid-template-columns:minmax(0,1fr) 24%}
+  .collection-intro .etching{width:50%;justify-self:end}
+  .realm-index{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .realm-index a{font-size:.78rem;padding-inline:.35rem}
+  .world-surface .world-navigation{max-width:100%}
+}

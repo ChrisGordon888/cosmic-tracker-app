@@ -1,5 +1,6 @@
 'use client';
 
+import PublicRealmNavigation from '@/components/realm/PublicRealmNavigation';
 import {useRealmGuidance} from '@/hooks/useRealmGuidance';
 import {resolveRealmGuidance} from '@/lib/resolveRealmGuidance';
 import {orderedPlayableRelease} from '@/lib/publicRealmNavigation';
@@ -796,13 +797,14 @@ export default function CosmicNexusHub() {
                         </h1>
 
                         <p className="text-lg text-secondary max-w-3xl mx-auto">
-                            Discover songs and creator worlds. Start with the music.
+                            Listen across six Realms. Follow a recording into the World it came from.
                         </p>
                         <div className="public-actions nexus-listen-entry">
                             {creatorFeaturedPortalHref && <a href="#current-release" className="public-action public-action-primary">Explore the featured World</a>}
                             {nexusPlayableFlowTracks.length > 0 && <button type="button" className="public-link" onClick={() => tryPlayTrack(nexusPlayableFlowTracks[Math.floor(Math.random() * nexusPlayableFlowTracks.length)])}>Shuffle playable music</button>}
                             <a href="#realm-soundtracks" className="public-link">Explore the soundtracks →</a>
                         </div>
+                        <PublicRealmNavigation/>
                     </header>
 
                     {creatorFeaturedRelease && creatorFeaturedPortalHref && (

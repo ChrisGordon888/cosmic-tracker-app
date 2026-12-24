@@ -1,3 +1,4 @@
+import Etching from '@/components/cohesion/Etching';
 import type { CSSProperties } from 'react';
 
 import PublicAtmosphere from '@/components/public/PublicAtmosphere';
@@ -127,6 +128,7 @@ export default function LandingPage() {
           href="/nexus"
           className="landing-door landing-door-listen"
         >
+          <Etching shape={0}/>
           <span className="public-label">
             Listen / discover
           </span>
@@ -144,6 +146,7 @@ export default function LandingPage() {
           href="/find-your-realm"
           className="landing-door landing-door-realm"
         >
+          <Etching shape={1}/>
           <span className="public-label">
             Not sure where to begin?
           </span>
@@ -161,6 +164,8 @@ export default function LandingPage() {
           href="/creator"
           className="landing-door landing-door-quiet"
         >
+          <Etching shape={2}/>
+          <span className="public-label">Make / publish</span>
           <strong>
             Creator <span aria-hidden="true">↗</span>
           </strong>
@@ -174,6 +179,8 @@ export default function LandingPage() {
           href="/services"
           className="landing-door landing-door-quiet"
         >
+          <Etching shape={3}/>
+          <span className="public-label">Studio / collaborate</span>
           <strong>
             Services <span aria-hidden="true">↗</span>
           </strong>

@@ -33,8 +33,10 @@ test('Graph filters exclude private songs from public Canon view and cap clutter
  const many=Array.from({length:90},(_,i)=>song(`t${String(i).padStart(3,'0')}`,{publicCanon:true,visibility:i===0?'private':'public',releaseWorldId:i<3?'sin':null}));
  const a=buildIntelligence(many,[world],owner);const g=constellationGraph(a);assert.equal(g.nodes.length,80);assert.equal(g.hidden,10);assert.equal(a.songs.length,90);assert.ok(g.edges.length<=120);assert.equal(constellationGraph(a,{worldId:'sin'}).nodes.length,3);assert.ok(!constellationGraph(a,{canonOnly:true}).nodes.some(n=>n.id==='t000'));
 });
-test('Workbench is metadata-only, mobile has a usable list and account-keyed requests avoid shared cache',()=>{
- const query=fs.readFileSync('src/graphql/intelligence.ts','utf8').match(/gql`([\s\S]*?)`/)[1];assert.ok(!query.includes('audioUrl'));
+test('Workbench profiles omit owner playback URLs, mobile has a usable list and account-keyed requests avoid shared cache',()=>{
+ const query=fs.readFileSync('src/graphql/intelligence.ts','utf8').match(/gql`([\s\S]*?)`/)[1];assert.match(query,/myCatalogTracks/);
+ const profile=buildIntelligence([song('a',{audioUrl:'https://example.invalid/owner',previewAudioUrl:'https://example.invalid/preview'})],[],owner).songs[0];
+ assert.ok(profile);assert.doesNotMatch(JSON.stringify(profile),/example\.invalid|audioUrl|previewAudioUrl/);
  const route=fs.readFileSync('src/app/creator/intelligence/page.tsx','utf8');assert.match(route,/key=\{user.id\}/);assert.match(route,/fetchPolicy:'no-cache'/);
  const ui=fs.readFileSync('src/components/intelligence/IntelligenceWorkbench.tsx','utf8');assert.ok(!ui.includes('useMusicPlayer'));assert.match(ui,/useMemo\(\(\)=>buildIntelligence/);
  const graph=fs.readFileSync('src/components/intelligence/Constellation.tsx','utf8');assert.match(graph,/intelligence-mobile-map/);assert.match(graph,/nodesConnectable=\{false\}/);assert.match(fs.readFileSync('src/styles/intelligenceWorkbench.css','utf8'),/prefers-reduced-motion/);

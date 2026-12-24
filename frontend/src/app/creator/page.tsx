@@ -419,7 +419,7 @@ export default function CreatorDashboardPage() {
             <section className="creator-console">
                 <header className="creator-hero">
                     <div className="creator-hero-copy">
-                        <p className="creator-console-kicker">Creator Command Center</p>
+                        <p className="creator-console-kicker">Creator OS · Workspace</p>
                         <p className="creator-console-note">{activeProject ? 'Continue your most recently active project' : 'Start with the music'}</p>
                         <h1>{activeProject?.title ?? 'Creator OS'}</h1>
                         <p>
@@ -520,7 +520,7 @@ export default function CreatorDashboardPage() {
                     <article className="creator-console-panel creator-console-panel-featured">
                         <p className="creator-console-kicker">Needs attention</p>
                         <h2>Useful next stops</h2>
-                        <p className="creator-console-note">Saved state from your current music. These are shortcuts, not recommendations.</p>
+                        <p className="creator-console-note">Open the recordings that still need a decision.</p>
                         <div className="creator-attention-links">
                             <Link href={CREATOR_LINKS.catalog}>Realm undecided · {needsRealmCount}</Link>
                             <Link href="/creator/library#organize">Rights explicitly needing review · {rightsReviewCount}</Link>
@@ -530,7 +530,7 @@ export default function CreatorDashboardPage() {
                     </article>
 
                     <article className="creator-console-panel">
-                        <p className="creator-console-kicker">Release World Monitor</p>
+                        <p className="creator-console-kicker">Release readiness</p>
                         <h2>Creative status</h2>
 
                         <div className="creator-asset-status-grid">
@@ -564,7 +564,7 @@ export default function CreatorDashboardPage() {
                     <article className="creator-console-panel creator-console-wide">
                         <div className="creator-panel-title-row">
                             <div>
-                                <p className="creator-console-kicker">Active Projects Preview</p>
+                                <p className="creator-console-kicker">Current projects</p>
                                 <h2 id="active-projects">Release worlds</h2>
                             </div>
                             <Link href="/creator/projects">View All Projects</Link>

@@ -127,7 +127,7 @@ export default function CreatorOnboardingProfilePage() {
                     ← Onboarding overview
                 </Link>
 
-                <section className="mt-5 rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#11182A] via-[#090D17] to-[#05070D] p-6 sm:p-10">
+                <section className="publication-heading metal-panel mt-5 p-6 sm:p-10">
                     <p className="text-xs uppercase tracking-[0.24em] text-[#DCBA5C]/80">
                         Step 1 of 4
                     </p>

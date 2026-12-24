@@ -3,12 +3,12 @@ let directRender=false,played=null,failedArtwork=null;
 function load(file){const m={exports:{}};const code=ts.transpileModule(fs.readFileSync(`src/${file}`,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;vm.runInNewContext(`(function(require,module,exports){${code}})` ,{URLSearchParams})(n=>n==='@/lib/artistAtlasNavigation'?load('lib/artistAtlasNavigation.ts'):
 n==='@/lib/mobileAtlasField'?load('lib/mobileAtlasField.ts'):
 n==='./MobileArtistAtlas'?load('components/artists/MobileArtistAtlas.tsx'):
-n==='react'&&directRender?{...React,useEffect:()=>{},useMemo:fn=>fn(),useState:initial=>[failedArtwork??initial,value=>{failedArtwork=value;}]}:n==='next/dynamic'?(()=>()=>null):n==='@/components/intelligence/ImpossibleEnvironment'?{__esModule:true,default:()=>React.createElement('div',{className:'impossible-installation'})}:n==='@/lib/publicArtistScene'?load('lib/publicArtistScene.ts'):n==='@/lib/artistCatalogOrder'?load('lib/artistCatalogOrder.ts'):n==='./artistCatalogLayout'?load('lib/artistCatalogLayout.ts'):n==='./universeLayout'?load('lib/universeLayout.ts'):(n==='./musicRegistry'||n==='@/lib/musicRegistry')?load('lib/musicRegistry.ts'):n==='./publicCreatorUniverse'?load('lib/publicCreatorUniverse.ts'):n==='next/link'?(({children,...props})=>React.createElement('a',props,children)):n==='@/hooks/useMusicPlayer'?{useMusicPlayer:()=>({playOrToggleTrack:(...args)=>{played=args;},currentTrack:null,isPlaying:false})}:n==='@/lib/publicCreatorUniverse'?load('lib/publicCreatorUniverse.ts'):n==='@/lib/playerRealm'||n==='./playerRealm'?load('lib/playerRealm.ts'):n==='./ArtistWorldCard'?load('components/artists/ArtistWorldCard.tsx'):n==='./ArtistStage'?load('components/artists/ArtistStage.tsx'):n==='@/lib/orbitStageGeometry'?load('lib/orbitStageGeometry.ts'):n==='./realmTheme'?load('lib/realmTheme.ts'):require(n),m,m.exports);return m.exports;}
+n==='react'&&directRender?{...React,useEffect:()=>{},useRef:value=>({current:value}),useMemo:fn=>fn(),useState:initial=>[failedArtwork??initial,value=>{failedArtwork=value;}]}:n==='next/dynamic'?(()=>()=>null):n==='@/components/intelligence/ImpossibleEnvironment'?{__esModule:true,default:()=>React.createElement('div',{className:'impossible-installation'})}:n==='@/lib/publicArtistScene'?load('lib/publicArtistScene.ts'):n==='@/lib/artistCatalogOrder'?load('lib/artistCatalogOrder.ts'):n==='./artistCatalogLayout'?load('lib/artistCatalogLayout.ts'):n==='./universeLayout'?load('lib/universeLayout.ts'):(n==='./musicRegistry'||n==='@/lib/musicRegistry')?load('lib/musicRegistry.ts'):n==='./publicCreatorUniverse'?load('lib/publicCreatorUniverse.ts'):n==='next/link'?(({children,...props})=>React.createElement('a',props,children)):n==='@/hooks/useMusicPlayer'?{useMusicPlayer:()=>({playOrToggleTrack:(...args)=>{played=args;},currentTrack:null,isPlaying:false})}:n==='@/lib/publicCreatorUniverse'?load('lib/publicCreatorUniverse.ts'):n==='@/lib/playerRealm'||n==='./playerRealm'?load('lib/playerRealm.ts'):n==='./ArtistWorldCard'?load('components/artists/ArtistWorldCard.tsx'):n==='./ArtistStage'?load('components/artists/ArtistStage.tsx'):n==='@/lib/orbitStageGeometry'?load('lib/orbitStageGeometry.ts'):n==='./realmTheme'?load('lib/realmTheme.ts'):require(n),m,m.exports);return m.exports;}
 const {artistQueue,atlasSongs}=load('lib/publicCreatorUniverse.ts'),Atlas=load('components/artists/ArtistAtlas.tsx').default;
 const artist={id:'creator',name:'Fictional artist',worlds:[{id:'world',title:'First World',href:'/releases/first?world=world'}],tracks:[{id:'song',title:'A song',worldId:'world',realmId:0,audioUrl:'https://example.invalid/audio.mp3'},{id:'locked',title:'Member song',worldId:null,realmId:null,audioUrl:null}]};
 test('adapter reuses shared release identity, actual Realm and only allowed audio',()=>{const queue=artistQueue(artist);assert.equal(queue.length,1);assert.equal(queue[0].id,'release-song');assert.equal(queue[0].realmId,0);assert.equal(queue[0].releaseWorldId,'world');assert.equal(queue[0].artist,artist.name);});
 test('world and search filters preserve selection',()=>{assert.equal(atlasSongs(artist,'world','song')[0].id,'song');assert.equal(atlasSongs(artist,null,'Member')[0].id,'locked');assert.equal(atlasSongs(artist,'missing','').length,0);});
-test('Atlas supplies song/World links, complete alternative and bounded scene',()=>{const many={...artist,tracks:Array.from({length:100},(_,i)=>({...artist.tracks[0],id:`song-${i}`,title:`Song ${i}`}))};const html=renderToStaticMarkup(React.createElement(Atlas,{artist:many}));assert.equal((html.match(/class="artist-stage-song"/g)||[]).length,12);assert.match(html,/Song 99/);assert.match(html,/>Play<\/button>/);assert.match(html,/href="\/releases\/first\?world=world"/);assert.match(html,/Complete published catalog/);assert.doesNotMatch(html,/>Listen</);assert.doesNotMatch(html,/<audio/);});
+test('Atlas supplies song/World links, complete alternative and bounded scene',()=>{const many={...artist,tracks:Array.from({length:100},(_,i)=>({...artist.tracks[0],id:`song-${i}`,title:`Song ${i}`}))};const html=renderToStaticMarkup(React.createElement(Atlas,{artist:many}));assert.equal((html.match(/<span>Song [0-9]+<\/span>/g)||[]).length,100);assert.match(html,/Song 99/);assert.match(html,/>Play<\/button>/);assert.match(html,/href="\/releases\/first\?world=world"/);assert.match(html,/Complete published catalog/);assert.doesNotMatch(html,/>Listen</);assert.doesNotMatch(html,/<audio/);});
 test('empty catalog has no fabricated nodes',()=>{const html=renderToStaticMarkup(React.createElement(Atlas,{artist:{...artist,tracks:[],worlds:[]}}));assert.match(html,/not shared playable music/);assert.doesNotMatch(html,/class="artist-stage-song"/);});
 
 test('selected versus playing versus paused and unavailable remain distinct',()=>{
@@ -21,7 +21,16 @@ test('selected versus playing versus paused and unavailable remain distinct',()=
  const visible=stageSongs(songs,'19','release-18');assert.equal(visible.length,6);assert.ok(visible.some(s=>s.id==='19'));assert.ok(visible.some(s=>s.id==='18'));
  const Stage=load('components/artists/ArtistStage.tsx').default;
  const html=renderToStaticMarkup(React.createElement(Stage,{artist,songs:artist.tracks,selected:artist.tracks[1],playingId:'release-song',isPlaying:true,onSelect(){}}));
- assert.match(html,/A song · Playing/);assert.match(html,/Member song · Playback unavailable here/);assert.match(html,/Reduced motion/);assert.doesNotMatch(html,/<audio|<video|<canvas/);
+ assert.match(html,/Recenter/);
+ directRender=true;
+ try {
+   const stage=load('components/artists/ArtistStage.tsx').default({artist,songs:artist.tracks,selected:artist.tracks[1],playingId:'release-song',isPlaying:true,onSelect(){}});
+   const scene=stage.props.children.find(child=>child?.props?.className==='artist-spatial-canvas').props.children.props;
+   assert.equal(scene.presentation.songStates.song,'Playing');
+   assert.equal(scene.presentation.songStates.locked,'Playback unavailable here');
+   assert.equal(scene.reduced,true);
+ }finally{directRender=false;}
+ assert.doesNotMatch(html,/<audio|<video|<canvas/);
 });
 test('public links render only canonical server-approved destinations',()=>{
  const Links=load('components/creator/PublicUniverseLinks.tsx').default;
@@ -29,7 +38,7 @@ test('public links render only canonical server-approved destinations',()=>{
  const html=renderToStaticMarkup(React.createElement(Links,{href:'/artists/'+ 'a'.repeat(24),copy:true}));assert.match(html,/View Public Universe/);assert.match(html,/Copy Public Link/);
 });
 test('responsive stage retains all targets with reduced motion and stable focus rules',()=>{
- const css=fs.readFileSync('src/styles/artistUniverse.css','utf8');assert.match(css,/@media\(max-width:600px\)/);assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/artist-spatial-stage :focus-visible/);assert.match(fs.readFileSync('src/components/artists/ArtistStage.tsx','utf8'),/paused\|\|reduced/);
+ const css=fs.readFileSync('src/styles/artistUniverse.css','utf8');assert.match(css,/@media\(max-width:600px\)/);assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/artist-spatial-stage :focus-visible/);assert.match(fs.readFileSync('src/components/artists/ArtistStage.tsx','utf8'),/reduced=\{reduced\}/);
 });
 
 test('public scene reuses real Realm geometry and only published World membership',()=>{
@@ -50,10 +59,11 @@ test('spatial and list selection immediately use the shared queue; unavailable n
  }finally{directRender=false;}
 });
 
-test('six Realms, complete counts and bounded pages support catalog growth without phantom nodes',()=>{
+test('six Realms, complete counts and bounded desktop overview and complete mobile views support catalog growth without phantom nodes',()=>{
  const {publicArtistScene}=load('lib/publicArtistScene.ts');const songs=Array.from({length:100},(_,i)=>({...artist.tracks[0],id:String(i)}));
  const scene=publicArtistScene(artist,songs,'0');assert.equal(scene.nodes.length,5);assert.equal(scene.regions.length,6);assert.equal(scene.regions.find(r=>r.id===0).count,100);
- const first=publicArtistScene(artist,songs,'0',0,0),next=publicArtistScene(artist,songs,'12',0,1);assert.equal(first.nodes.length,12);assert.equal(next.nodes.length,12);assert.equal(next.nodes[0].id,'12');assert.equal(next.scopeCount,100);
+ const first=publicArtistScene(artist,songs,'0',0),next=publicArtistScene(artist,songs,'12',undefined,true);
+ assert.equal(first.nodes.length,100);assert.equal(next.nodes.length,100);assert.equal(next.nodes[12].id,'12');assert.equal(next.scopeCount,100);
  const empty=publicArtistScene(artist,songs,'0',202);assert.equal(empty.nodes.length,0);assert.equal(empty.edges.length,0);assert.equal(empty.regions.find(r=>r.id===202).count,0);
  const unknown=publicArtistScene(artist,[{...songs[0],realmId:999}],'0');assert.equal(unknown.nodes[0].realmId,null);
 });
@@ -81,8 +91,8 @@ test('explicit catalog selection requests focus while shared playback updates on
  assert.doesNotMatch(effect,/setFocusRequest/);
  assert.match(atlas,/setFocusRequest\(previous/);
  const stage=fs.readFileSync('src/components/artists/ArtistStage.tsx','utf8');
- assert.match(stage,/members.findIndex\(item=>item.id===song.id\)\/12/);
- assert.match(stage,/\[focusRequest,songs\]/);
+ assert.match(stage,/UniverseScene .*focusRequest=\{focusRequest\}/);
+ assert.match(stage,/MobileArtistAtlas .*focusRequest=\{focusRequest\}/);
 });
 test('same-origin recording references reach the shared queue unchanged',()=>{
  const source='/music/realms/55/Glory-n-Power.mp3';

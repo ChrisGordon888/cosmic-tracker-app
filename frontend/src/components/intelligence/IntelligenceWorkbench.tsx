@@ -62,7 +62,9 @@ export default function IntelligenceWorkbench({experiments=[],onSaveExperiment,o
  const focusedHypothesis=visibleObservations.find(o=>o.identity&&o.trackIds.includes(song?.trackId??''));
  const title=(id:string)=>analysis.songs.find(s=>s.trackId===id)?.sourceFacts.title??'Song';
  const related=analysis.catalog.edges.filter(e=>e.a===song?.trackId||e.b===song?.trackId);
- return <main className="intelligence-workbench"><header className="intelligence-header"><div><p className="intelligence-eyebrow">Intelligence</p><h1>Your impossible universe.</h1></div><button onClick={onRefresh} disabled={refreshing}>{refreshing?'Refreshing…':'Refresh sources'}</button></header>
+ return <main className="intelligence-workbench"><header className="intelligence-header"><div><p className="intelligence-eyebrow">Creative Intelligence · Private</p><h1>Your impossible universe.</h1></div><div className="creative-routes">
+ {song && <Link href={`/creator/listening?track=${encodeURIComponent(song.trackId)}#release-performance`}>Listening insights ↗</Link>}
+ <button onClick={onRefresh} disabled={refreshing}>{refreshing?'Refreshing…':'Refresh sources'}</button></div></header>
  {analysis.invalidCount>0&&<p role="alert">{analysis.invalidCount} catalog records could not be read. Refresh sources or report this data-loading problem; these records have not been deleted.</p>}
  {analysis.songs.length===0&&<p role="status">{intelligenceEmptyMessage(tracks.length,catalog,analysis)}</p>}
  {presentationTrack&&<div className="universe-depth"><ArtistPresentationControl record={presentationTrack} presentation={{...artistPageState(presentationTrack,presentationWorld,artistPage.evidence),href:artistPageState(presentationTrack,presentationWorld,artistPage.evidence).href??`/creator/library?track=${encodeURIComponent(presentationTrack.id)}&presence=1#public-presence`}} onRetry={()=>artistPage.refresh()} onSaved={async()=>{await (onSourcesChanged??onRefresh)();await artistPage.refresh();}}/></div>}
