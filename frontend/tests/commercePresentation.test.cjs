@@ -41,7 +41,12 @@ test('service action only invites inquiry and course announcements have no enrol
 test('sandbox checkout only appears on an eligible non-preview offer',()=>{
  const offer={sandbox:true,provider:'hosted_digital_product',category:'originals',title:'Example',slug:'example',artwork:'https://example.org/a'};
  const render=(value,preview=false)=>renderToStaticMarkup(React.createElement(Offer,{offer:value,preview}));
- assert.match(render(offer),/Open Stripe test checkout/);
+ const view=checkoutSession=>renderToStaticMarkup(React.createElement(Offer,{offer,checkoutSession}));
+ assert.match(view('authenticated'),/Checking buyer access/);
+ assert.match(view('unauthenticated'),/Sign in for test checkout/);
+ assert.match(view('unauthenticated'),/callbackUrl=%2Fshop%2Fexample/);
+ assert.match(view('loading'),/Checking sign-in/);
+ assert.doesNotMatch(render(offer,true)+render({...offer,status:'coming_soon'}),/Checking buyer access|Sign in for test checkout|Checking sign-in/);
  for(const html of [render(offer,true),render({...offer,status:'coming_soon'}),render({...offer,sandbox:false})])assert.doesNotMatch(html,/Open Stripe test checkout/);
 });
 test('operator starts with private delivery verification pending and no publication action',()=>{

@@ -26,7 +26,7 @@ function OfferCard({offer}: {offer: CommerceOffer}) {
             <p className={styles.description}>{offer.description}</p>
             <p className={styles.price}>{offer.status==='coming_soon' && 'Coming soon · '}{offer.pricing}</p>
             {offer.disclosure && <small>{offer.disclosure}</small>}
-             {offer.status==='draft'?<Link href="/creator/marketplace">Private draft · Manage in Marketplace →</Link>:<Link href={`/shop/${offer.slug}`} aria-label={`Explore ${offer.title}`}>Explore offering <span aria-hidden="true">→</span></Link>}
+             {offer.status==='draft'?<Link href="/creator/marketplace">Private draft · Manage in Marketplace →</Link>:<Link href={`/shop/${offer.slug}`} aria-label={`${offer.sandbox?'Review test purchase for':'Explore'} ${offer.title}`}>{offer.sandbox?'Review test purchase':'Explore offering'} <span aria-hidden="true">→</span></Link>}
         </div>
     </article>;
 }
@@ -101,7 +101,7 @@ export default function Shop() {
                     ? <StudioArt item={studio.find(item=>item.slug===lead.slug)!}/>
                     : <div className={styles.art}><img src={lead.artwork} alt="" referrerPolicy="no-referrer"/></div>}
                 <div><p className={styles.label}>Featured · COSMIC Studio</p><h2>{lead.title}</h2><p className={styles.description}>{lead.description}</p>
-                <strong>{lead.status==='coming_soon'?'Coming soon · ':''}{lead.pricing} →</strong></div>
+                <strong>{lead.status==='coming_soon'?'Coming soon · ':''}{lead.pricing}{lead.sandbox&&" · Review test purchase"} →</strong></div>
             </Link>:previews.includes(film) && <Link className={styles.feature} href={`/shop/studio/${film.slug}`}>
                 <StudioArt item={film}/>
                 <div><p className={styles.label}>Featured · COSMIC Studio</p>

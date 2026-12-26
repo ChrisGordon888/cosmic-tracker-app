@@ -10,7 +10,10 @@ import React, {
     useRef,
     useState,
 } from 'react';
-import { useMutation } from '@apollo/client';
+import { drawTrack, nextMode, shuffleCatalog, shufflePool, type ShuffleMode } from '@/lib/universeShuffle';
+import type { PublicNexusReleaseTrack } from '@/lib/publicMusicCatalog';
+import { GET_PUBLIC_NEXUS_TRACKS } from '@/graphql/realms';
+import { useMutation, useQuery } from '@apollo/client';
 import { LOG_MUSIC_LISTEN } from '@/graphql/realms';
 import { useCreatorView } from '@/context/CreatorViewProvider';
 import { usePlatformAccess } from '@/context/PlatformAccessProvider';
@@ -70,6 +73,8 @@ interface MusicPlayerContextValue {
     queueSource: MusicQueueSource;
     queueLabel: string;
     isShuffleEnabled: boolean;
+    shuffleMode: ShuffleMode;
+    shuffleNotice: string;
     isContinuousEnabled: boolean;
     hasNextTrack: boolean;
     hasPreviousTrack: boolean;
@@ -150,30 +155,6 @@ function getSequentialPreviousTrack(queue: MusicTrack[], currentTrackId?: string
     return queue[(currentIndex - 1 + queue.length) % queue.length];
 }
 
-function getShuffleTrack(
-    queue: MusicTrack[],
-    currentTrackId?: string | null,
-    recentlyPlayedIds: string[] = []
-) {
-    if (queue.length <= 1) return null;
-
-    const recentSet = new Set(recentlyPlayedIds);
-
-    const freshCandidates = queue.filter(
-        (track) => track.id !== currentTrackId && !recentSet.has(track.id)
-    );
-
-    const candidates =
-        freshCandidates.length > 0
-            ? freshCandidates
-            : queue.filter((track) => track.id !== currentTrackId);
-
-    if (candidates.length === 0) return null;
-
-    const randomIndex = Math.floor(Math.random() * candidates.length);
-    return candidates[randomIndex];
-}
-
 export function MusicPlayerProvider({
     children,
 }: {
@@ -196,16 +177,30 @@ export function MusicPlayerProvider({
     const [queue, setQueueState] = useState<MusicTrack[]>([]);
     const [queueSource, setQueueSource] = useState<MusicQueueSource>('track');
     const [queueLabelState, setQueueLabelState] = useState('Track flow');
-    const [isShuffleEnabled, setIsShuffleEnabled] = useState(false);
+    const [shuffleMode, setShuffleMode] = useState<ShuffleMode>('Off');
+    const isShuffleEnabled = shuffleMode !== 'Off';
+    const played = useRef(new Set<string>());
+    const options = {skip: !isShuffleEnabled, fetchPolicy:'no-cache' as const};
+    type Catalog = {getPublicNexusTracks:PublicNexusReleaseTrack[]};
+    const realms = useQuery<Catalog>(GET_PUBLIC_NEXUS_TRACKS, options);
+    const signals = useQuery<Catalog>(GET_PUBLIC_NEXUS_TRACKS, {...options, variables:{nexusOnly:true}});
+    const loading = realms.loading || signals.loading;
+    const failed = !!(realms.error || signals.error);
+    const catalog = useMemo(()=>isShuffleEnabled && !loading && !failed
+        ? shuffleCatalog([...(realms.data?.getPublicNexusTracks ?? []), ...(signals.data?.getPublicNexusTracks ?? [])])
+        : [], [isShuffleEnabled,loading,failed,realms.data,signals.data]);
+    const scope = shuffleMode === 'Realm' ? currentTrack?.realmId : null;
+    const pool = useMemo(()=>shufflePool(catalog,shuffleMode,scope),[catalog,shuffleMode,scope]);
+    useEffect(()=>{played.current.clear();},[shuffleMode,scope]);
     const [isContinuousEnabled, setIsContinuousEnabled] = useState(true);
 
     const currentTrackRef = useRef<MusicTrack | null>(null);
     const queueRef = useRef<MusicTrack[]>([]);
-    const recentlyPlayedIdsRef = useRef<string[]>([]);
+
     const playbackHistoryRef = useRef<MusicTrack[]>([]);
     const queueSourceRef = useRef<MusicQueueSource>('track');
     const queueLabelRef = useRef('Track flow');
-    const isShuffleEnabledRef = useRef(false);
+
     const isContinuousEnabledRef = useRef(true);
     const handleTrackEndedRef = useRef<(() => void) | null>(null);
 
@@ -219,11 +214,15 @@ export function MusicPlayerProvider({
         return currentTrack ? [currentTrack] : [];
     }, [queue, currentTrack]);
 
-    const queueLength = activeQueue.length;
-    const queueLabel =
-        queueLabelState || getDefaultQueueLabel(queueSource, queueLength);
-    const hasNextTrack = queueLength > 1;
-    const hasPreviousTrack = queueLength > 1;
+    const playbackQueue = isShuffleEnabled ? pool : activeQueue;
+    const queueLength = playbackQueue.length;
+    const queueLabel = isShuffleEnabled ? (shuffleMode === 'All' ? 'Universe' : currentTrack?.realmName || 'Realm')
+        : queueLabelState || getDefaultQueueLabel(queueSource, queueLength);
+    const hasNextTrack = isShuffleEnabled ? pool.some(t=>t.id!==currentTrack?.id) : queueLength > 1;
+    const hasPreviousTrack = hasNextTrack;
+    const shuffleNotice = !isShuffleEnabled ? '' : loading ? 'Loading public music…' :
+        failed ? 'Music unavailable. Cycle shuffle to retry.' :
+        !hasNextTrack ? 'No other public tracks in this scope.' : '';
 
     const syncQueueMeta = useCallback(
         (source: MusicQueueSource, label?: string, nextQueueLength = 0) => {
@@ -291,21 +290,8 @@ export function MusicPlayerProvider({
     }, [queueLabel]);
 
     useEffect(() => {
-        isShuffleEnabledRef.current = isShuffleEnabled;
-    }, [isShuffleEnabled]);
-
-    useEffect(() => {
         isContinuousEnabledRef.current = isContinuousEnabled;
     }, [isContinuousEnabled]);
-
-    const markRecentlyPlayed = useCallback((trackId: string) => {
-        const nextRecent = [
-            trackId,
-            ...recentlyPlayedIdsRef.current.filter((id) => id !== trackId),
-        ].slice(0, 8);
-
-        recentlyPlayedIdsRef.current = nextRecent;
-    }, []);
 
     const pushCurrentTrackToHistory = useCallback((nextTrackId?: string | null) => {
         const current = currentTrackRef.current;
@@ -380,7 +366,6 @@ export function MusicPlayerProvider({
                     currentTrackRef.current = track;
                 }
 
-                markRecentlyPlayed(track.id);
 
                 await audio.play();
                 setIsPlaying(true);
@@ -389,7 +374,7 @@ export function MusicPlayerProvider({
                 setIsPlaying(false);
             }
         },
-        [markRecentlyPlayed, resolvePlayableTrack]
+        [resolvePlayableTrack]
     );
 
     const setQueue = useCallback(
@@ -451,22 +436,16 @@ export function MusicPlayerProvider({
     );
 
     const playNext = useCallback(async () => {
-        const nextQueue = getActiveQueue().map(resolvePlayableTrack).filter((track): track is MusicTrack => Boolean(track));
-        if (nextQueue.length <= 1) return;
-
-        const nextTrack = isShuffleEnabledRef.current
-            ? getShuffleTrack(
-                nextQueue,
-                currentTrackRef.current?.id,
-                recentlyPlayedIdsRef.current
-            )
-            : getSequentialNextTrack(nextQueue, currentTrackRef.current?.id);
+        const nextTrack = isShuffleEnabled
+            ? drawTrack(pool, currentTrackRef.current?.id, played.current)
+            : getSequentialNextTrack(getActiveQueue().map(resolvePlayableTrack)
+                .filter((track): track is MusicTrack => Boolean(track)), currentTrackRef.current?.id);
 
         if (!nextTrack) return;
 
         pushCurrentTrackToHistory(nextTrack.id);
         await startTrack(nextTrack);
-    }, [getActiveQueue, pushCurrentTrackToHistory, startTrack, resolvePlayableTrack]);
+    }, [isShuffleEnabled, pool, getActiveQueue, pushCurrentTrackToHistory, startTrack, resolvePlayableTrack]);
 
     const playPrevious = useCallback(async () => {
         const audio = audioRef.current;
@@ -478,6 +457,15 @@ export function MusicPlayerProvider({
             return;
         }
 
+        if (isShuffleEnabled) {
+            const previous = playbackHistoryRef.current.find(t=>pool.some(item=>item.id===t.id));
+            const target = pool.find(t=>t.id===previous?.id) ?? drawTrack(pool,currentTrackRef.current?.id,played.current);
+            if (target) {
+                playbackHistoryRef.current = playbackHistoryRef.current.filter(t=>t.id!==target.id);
+                await startTrack(target);
+            }
+            return;
+        }
         const previousHistoryTrack = popPreviousHistoryTrack();
 
         if (previousHistoryTrack) {
@@ -496,7 +484,7 @@ export function MusicPlayerProvider({
         if (!previousTrack) return;
 
         await startTrack(previousTrack);
-    }, [getActiveQueue, popPreviousHistoryTrack, startTrack, resolvePlayableTrack]);
+    }, [isShuffleEnabled, pool, getActiveQueue, popPreviousHistoryTrack, startTrack, resolvePlayableTrack]);
 
     const playOrToggleTrack = useCallback(
         async (
@@ -519,7 +507,6 @@ export function MusicPlayerProvider({
             try {
                 if (isSameTrack) {
                     if (audio.paused) {
-                        markRecentlyPlayed(track.id);
                         await audio.play();
                         setIsPlaying(true);
                     } else {
@@ -536,7 +523,7 @@ export function MusicPlayerProvider({
                 setIsPlaying(false);
             }
         },
-        [ensureTrackQueue, markRecentlyPlayed, pushCurrentTrackToHistory, replaceQueue, startTrack]
+        [ensureTrackQueue, pushCurrentTrackToHistory, replaceQueue, startTrack]
     );
 
     const togglePlayPause = useCallback(async () => {
@@ -545,7 +532,6 @@ export function MusicPlayerProvider({
 
         try {
             if (audio.paused) {
-                markRecentlyPlayed(currentTrackRef.current.id);
                 await audio.play();
                 setIsPlaying(true);
             } else {
@@ -555,7 +541,7 @@ export function MusicPlayerProvider({
         } catch (error) {
             console.error('Failed to toggle playback:', error);
         }
-    }, [markRecentlyPlayed]);
+    }, []);
 
     const pause = useCallback(() => {
         const audio = audioRef.current;
@@ -582,8 +568,15 @@ export function MusicPlayerProvider({
     }, []);
 
     const toggleShuffle = useCallback(() => {
-        setIsShuffleEnabled((prev) => !prev);
-    }, []);
+        // If shuffle carried us out of the original flow, resume in public
+        // catalog order instead of jumping back to an unrelated single.
+        if (shuffleMode === 'All' && currentTrack &&
+            !queue.some(t=>t.id===currentTrack.id) && pool.some(t=>t.id===currentTrack.id)) {
+            replaceQueue(pool, {source:'realm', label:'Universe'});
+        }
+        setShuffleMode(nextMode);
+        clearPlaybackHistory();
+    }, [shuffleMode, currentTrack, queue, pool, replaceQueue, clearPlaybackHistory]);
 
     const toggleContinuous = useCallback(() => {
         setIsContinuousEnabled((prev) => !prev);
@@ -595,9 +588,7 @@ export function MusicPlayerProvider({
 
     useEffect(() => {
         handleTrackEndedRef.current = () => {
-            const nextQueue = getActiveQueue();
-
-            if (isContinuousEnabledRef.current && nextQueue.length > 1) {
+            if (isContinuousEnabledRef.current && hasNextTrack) {
                 void playNext();
                 return;
             }
@@ -610,7 +601,7 @@ export function MusicPlayerProvider({
                 audio.currentTime = 0;
             }
         };
-    }, [getActiveQueue, playNext]);
+    }, [hasNextTrack, playNext]);
 
     useEffect(() => {
         const audio = new Audio();
@@ -734,11 +725,13 @@ export function MusicPlayerProvider({
             volume: volumeState,
             isExpanded,
 
-            queue: activeQueue,
+            queue: playbackQueue,
             queueLength,
-            queueSource,
+            queueSource: isShuffleEnabled ? 'realm' as const : queueSource,
             queueLabel,
             isShuffleEnabled,
+            shuffleMode,
+            shuffleNotice,
             isContinuousEnabled,
             hasNextTrack,
             hasPreviousTrack,
@@ -768,11 +761,13 @@ export function MusicPlayerProvider({
             duration,
             volumeState,
             isExpanded,
-            activeQueue,
+            playbackQueue,
             queueLength,
             queueSource,
             queueLabel,
             isShuffleEnabled,
+            shuffleMode,
+            shuffleNotice,
             isContinuousEnabled,
             hasNextTrack,
             hasPreviousTrack,

@@ -170,3 +170,30 @@ test('Explicit World identity cannot be replaced by an owned World with the same
  },{creator:true,worldId:'other'});
  assert.match(html,/PUBLIC OTHER STORY/);assert.doesNotMatch(html,/PRIVATE OWNER STORY/);
 });
+
+const {shuffleCatalog,shufflePool,drawTrack,nextMode}=load('lib/universeShuffle.ts');
+test('Universe shuffle from a single uses public eligibility, dedupes placements and preserves Realm 0',()=>{
+  const first={...song,title:'Signal',realmId:0};
+  const rows=[first,first,{...first,id:'other',realmId:44},{...first,id:'preview',playbackStatus:'preview',previewAudioUrl:'/excerpt.wav'}];
+  for(const [index,delta] of [{realmId:null},{visibility:'private'},{catalogTreatment:'vault'},{accessTier:'signup'},
+    {accessTier:'premium'},{status:'archived'},{playbackStatus:'locked'},{playbackStatus:'preview'},
+    {dropDate:'2099-01-01'},{audioUrl:null}].entries())rows.push({...first,id:String(index),...delta});
+  const catalog=shuffleCatalog(rows);
+  assert.deepEqual(Array.from(catalog,t=>t.id),['release-public','release-other','release-preview']);
+  assert.equal(catalog[2].fullAudioUrl,null);
+  assert.equal(catalog[2].trackUrl,'/excerpt.wav');
+  assert.equal(shufflePool(catalog,'Realm',0).length,2);
+  assert.equal(shufflePool(catalog,'Realm',null).length,0);
+  assert.equal(drawTrack(shufflePool(catalog,'Realm',44),'featured',new Set()).id,'release-other');
+  assert.equal(shufflePool(catalog,'All',null).length,3);
+  assert.deepEqual(['Off','Realm','All'].map(nextMode),['Realm','All','Off']);
+});
+test('shuffle exhausts every song before refill, avoids adjacent repeats and stops without alternatives',()=>{
+ const pool=Array.from({length:32},(_,id)=>({id:String(id)}));
+ const played=new Set(),heard=['0'];
+ for(let i=0;i<63;i++)heard.push(drawTrack(pool,heard.at(-1),played,()=>0).id);
+ for(const offset of [0,32])assert.equal(new Set(heard.slice(offset,offset+32)).size,32);
+ assert.ok(heard.every((id,i)=>id!==heard[i-1]));
+ assert.equal(drawTrack([],undefined,new Set()),null);
+ assert.equal(drawTrack([pool[0]],'0',new Set()),null);
+});

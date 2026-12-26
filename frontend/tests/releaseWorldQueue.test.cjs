@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const page=fs.readFileSync('src/app/releases/[slug]/page.tsx','utf8');
 const provider=fs.readFileSync('src/context/MusicPlayerProvider.tsx','utf8');
 const compile=s=>ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
-function lib(name){const out={};vm.runInNewContext(compile(fs.readFileSync(`src/lib/${name}.ts`,'utf8')),{exports:out,require:n=>lib(n.replace('./',''))});return out;}
+function lib(name){const out={};vm.runInNewContext(compile(fs.readFileSync(`src/lib/${name}.ts`,'utf8')),{exports:out,require:n=>lib(n.replace('@/lib/','').replace('./',''))});return out;}
 const {getMusicAvailability}=lib('musicAvailability'),{playerRealm}=lib('playerRealm');
 function handoff(tracks,index=0){
  const out={},calls=[];
@@ -33,15 +33,18 @@ test('Starting the middle track retains the complete queue; private and locked s
   assert.deepEqual(titles(handoff([tracks[0],restricted])[1]),['first']);
  }
 });
-test('Actual provider traversal, Shuffle and ended handler use only the supplied World queue',async()=>{
+test('Provider keeps World traversal in Off and uses the public pool only on explicit shuffle',async()=>{
  const out={},queue=handoff(['first','middle','last'].map(t=>track(t)))[1];
- const currentTrackRef={current:queue[0]},audioRef={current:{currentTime:0}},isShuffleEnabledRef={current:false};let ended;
+ const currentTrackRef={current:queue[0]},audioRef={current:{currentTime:0}},pool=[{...queue[0],id:'outside'}],context={isShuffleEnabled:false,pool,played:{current:new Set()},drawTrack:lib('universeShuffle').drawTrack,hasNextTrack:true};let ended;
  const helpers=provider.slice(provider.indexOf('function dedupeTracks'),provider.indexOf('export function MusicPlayerProvider'));
  const traversal=provider.slice(provider.indexOf('    const playNext ='),provider.indexOf('    const playOrToggleTrack ='));
  const ending=provider.slice(provider.indexOf('    useEffect(() => {\n        handleTrackEndedRef.current'),provider.indexOf('    useEffect(() => {\n        const audio = new Audio'));
  const handleTrackEndedRef={current:null};
- vm.runInNewContext(compile(helpers+traversal+ending+'\nexports.next=playNext;exports.previous=playPrevious;'),{exports:out,useCallback:f=>f,useEffect:f=>f(),getActiveQueue:()=>queue,resolvePlayableTrack:t=>t,isShuffleEnabledRef,currentTrackRef,audioRef,recentlyPlayedIdsRef:{current:[]},pushCurrentTrackToHistory:()=>{},popPreviousHistoryTrack:()=>null,startTrack:async t=>{currentTrackRef.current=t;},setCurrentTime:()=>{},setIsPlaying:()=>{},isContinuousEnabledRef:{current:true},handleTrackEndedRef});
+ vm.runInNewContext(compile(helpers+traversal+ending+'\nexports.next=playNext;exports.previous=playPrevious;'),Object.assign(context,{exports:out,useCallback:f=>f,useEffect:f=>f(),getActiveQueue:()=>queue,resolvePlayableTrack:t=>t,currentTrackRef,audioRef,playbackHistoryRef:{current:[]},pushCurrentTrackToHistory:()=>{},popPreviousHistoryTrack:()=>null,startTrack:async t=>{currentTrackRef.current=t;},setCurrentTime:()=>{},setIsPlaying:()=>{},isContinuousEnabledRef:{current:true},handleTrackEndedRef}));
  await out.next();assert.equal(currentTrackRef.current.trackTitle,'middle');await out.previous();assert.equal(currentTrackRef.current.trackTitle,'first');
  ended=handleTrackEndedRef.current;ended();await Promise.resolve();assert.equal(currentTrackRef.current.trackTitle,'middle');ended();await Promise.resolve();assert.equal(currentTrackRef.current.trackTitle,'last');
- isShuffleEnabledRef.current=true;await out.next();assert.ok(queue.includes(currentTrackRef.current));assert.notEqual(currentTrackRef.current.trackTitle,'last');
+ context.isShuffleEnabled=true;await out.next();assert.equal(currentTrackRef.current.id,'outside');
+ context.isContinuousEnabledRef.current=false;ended();assert.equal(currentTrackRef.current.id,'outside');
+ context.pool.push(queue[0]);context.playbackHistoryRef.current=[queue[2],queue[0]];
+ await out.previous();assert.equal(currentTrackRef.current.id,queue[0].id);
 });

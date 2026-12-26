@@ -22,6 +22,21 @@ function registerBuyer(router,wrap){
   if(!user||user.creatorStatus==='suspended'||String(user._id)!==process.env.STUDIO_TEST_BUYER_ID)reject('Designated test buyer required.',403);
   req.buyerId=String(user._id);next();
  }));
+ // Only disclose the configured buyer's active receipt. Never start or reconcile payment on GET.
+ router.get('/studio/buyer/status/:slug',wrap(async(req,res)=>{
+  const {slug}=req.params,env=process.env;
+  if(!vault.paymentTest(env)||!vault.allowsProduct(env,slug))reject('Checkout unavailable.',403);
+  const ownerId=env.SERVICES_OPERATOR_ID;
+  const product=await Offer.findOne({ownerId,slug,status:'published',provider:'hosted_digital_product'}).select('_id').lean();
+  if(!product||!await Provider.exists({ownerId,type:'hosted_digital_product',enabled:true}))reject('Offering unavailable.',404);
+  const order=await Order.findOne({ownerId,buyerId:req.buyerId,productId:String(product._id),slug,active:true})
+   .select('state expiresAt').lean();
+  res.set('Cache-Control','private, no-store');
+  if(!order)return res.json({status:'new'});
+  if(order.state==='pending')return res.json({status:'pending'});
+  if(order.state!=='paid')reject('Order requires review.',409);
+  return res.json({status:order.expiresAt>new Date()?'paid':'ended',receipt:String(order._id)});
+ }));
  router.post('/studio/buyer/checkout',express.json({limit:'2kb'}),wrap(async(req,res)=>{
   res.json(await studio.checkout(req.buyerId,req.body.slug));
  }));

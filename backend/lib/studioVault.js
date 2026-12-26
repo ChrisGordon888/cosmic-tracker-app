@@ -60,7 +60,7 @@ function allowsProduct(env,slug){
 }
 function paymentTest(env){
  const dev=developmentStore(env);
- return (dev||sandbox(env)) && env.COSMIC_DELIVERY_PAYMENTS==='test' &&
+ return !env.RENDER && !env.VERCEL && (dev||sandbox(env)) && env.COSMIC_DELIVERY_PAYMENTS==='test' &&
   env.STUDIO_TEST_ORIGIN===(dev?'http://localhost:3000':'http://localhost:3001') &&
   /^[a-f0-9]{24}$/.test(env.STUDIO_TEST_BUYER_ID||'') &&
   env.STUDIO_TEST_BUYER_ID!==env.SERVICES_OPERATOR_ID &&

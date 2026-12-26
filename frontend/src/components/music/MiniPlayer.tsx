@@ -31,6 +31,8 @@ export default function MiniPlayer() {
         volume,
         isExpanded: initiallyExpanded,
         isShuffleEnabled,
+        shuffleMode = 'Off',
+        shuffleNotice,
         isContinuousEnabled,
         queueLength,
         queueLabel,
@@ -146,6 +148,7 @@ export default function MiniPlayer() {
                     {!isExpanded && <button type="button" onClick={playNext} disabled={!hasNextTrack} aria-label="Play next track">››</button>}
                 </div>
 
+                {isExpanded && shuffleNotice && <p role="status" className="mt-2 text-xs">{shuffleNotice}</p>}
                 {isExpanded && <div className="mt-3 flex items-center justify-between gap-2">
                     <button
                         onClick={playPrevious}
@@ -159,7 +162,7 @@ export default function MiniPlayer() {
 
                     <button
                         onClick={toggleShuffle}
-                        disabled={queueLength <= 1}
+                        type="button"
                         className="rounded-full border px-3 py-2 text-xs transition-all disabled:opacity-35 disabled:cursor-not-allowed"
                         style={{
                             borderColor: isShuffleEnabled ? realmBorder : 'rgba(255,255,255,0.10)',
@@ -167,16 +170,15 @@ export default function MiniPlayer() {
                             color: isShuffleEnabled ? realmColor : 'rgba(255,255,255,0.72)',
                             boxShadow: isShuffleEnabled ? `0 0 12px ${realmGlow}` : 'none',
                         }}
-                        aria-pressed={isShuffleEnabled}
-                        aria-label={isShuffleEnabled ? 'Turn shuffle off' : 'Turn shuffle on'}
-                        title={queueLength > 1 ? 'Shuffle this flow' : 'Shuffle needs a flow with multiple tracks'}
+                        aria-label={`Shuffle: ${shuffleMode}. Switch to ${shuffleMode==='Off'?'Realm':shuffleMode==='Realm'?'All':'Off'}`}
+                        title="Cycle shuffle: Off → Realm → All"
                     >
-                        Shuffle
+                        <span aria-hidden="true">⇄ </span>{shuffleMode}
                     </button>
 
                     <button
                         onClick={toggleContinuous}
-                        disabled={queueLength <= 1}
+                        disabled={!hasNextTrack}
                         className="rounded-full border px-3 py-2 text-xs transition-all disabled:opacity-35 disabled:cursor-not-allowed"
                         style={{
                             borderColor: isContinuousEnabled ? realmBorder : 'rgba(255,255,255,0.10)',
@@ -219,7 +221,7 @@ export default function MiniPlayer() {
                             </p>}
 
                             <p className="text-xs text-white/45 mt-1">
-                                {flowLabel} • {queueCopy} • Shuffle {isShuffleEnabled ? 'on' : 'off'} • Flow {isContinuousEnabled ? 'on' : 'off'}
+                                {flowLabel} • {queueCopy} • Shuffle {shuffleMode} • Flow {isContinuousEnabled ? 'on' : 'off'}
                             </p>
                         </div>
 

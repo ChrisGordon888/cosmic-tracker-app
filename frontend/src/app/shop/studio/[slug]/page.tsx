@@ -1,3 +1,4 @@
+import Availability from '../Availability';
 import {notFound} from 'next/navigation';
 import Link from 'next/link';
 import {studio} from '@/lib/studioCollection';
@@ -19,7 +20,7 @@ export default async function StudioPage({params}:{params:Promise<{slug:string}>
                 <p className={styles.label}>COSMIC Studio · {item.format}</p>
                 <h1>COSMIC {item.name}</h1>
                 <p>{item.description}</p>
-                <aside><strong>{item.status} · {item.price}</strong><p>{item.availability}</p></aside>
+                <Availability key={item.slug} slug={item.slug}><aside><strong>{item.status} · {item.price}</strong><p>{item.availability}</p></aside></Availability>
             </div>
         </div>
         <div className={styles.chapters}>

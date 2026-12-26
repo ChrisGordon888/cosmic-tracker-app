@@ -147,3 +147,8 @@ test('development store reuses only verified products, exact prices and a distin
  }
  assert.throws(()=>vault.readiness({...sheet,slug:'studio-toolkit'},dev));
 });
+
+test('hosted environments cannot inherit a local checkout even with test credentials',()=>{
+ assert.equal(vault.paymentTest(env),true);
+ for(const flag of ['RENDER','VERCEL'])assert.equal(vault.paymentTest({...env,[flag]:'1'}),false);
+});

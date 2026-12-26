@@ -6,7 +6,9 @@ const vault = require('../backend/lib/studioVault');
 const root = path.resolve(__dirname, '..');
 const home = path.join(root, '.delivery-sandbox');
 const data = path.join(home, 'mongo');
-const name = 'cosmic-delivery-review';
+// Fixed second database on the same verified loopback process. No caller-supplied URI.
+const firstSale = require.main===module ? process.argv[4]==='--first-sale' : process.env.COSMIC_FIRST_SALE==='1';
+const name = firstSale ? 'cosmic-delivery-first-sale' : 'cosmic-delivery-review';
 const uri = 'mongodb://127.0.0.1:27187/' + name + '?directConnection=true';
 const auth = ['NEXTAUTH_SECRET','GOOGLE_ID','GOOGLE_SECRET','GITHUB_ID','GITHUB_SECRET'];
 const people = ['OPERATOR_EMAIL','BUYER_EMAIL'];
@@ -18,11 +20,12 @@ const common = {
   SERVICES_PUBLIC_URL:'http://localhost:3001', SERVICES_PAYMENT_MODE:'disabled', SERVICES_LIVE_ENABLED:'false',
   LISTENING_COLLECTION_ENABLED:'false', LISTENING_REPORTS_ENABLED:'false', NEXT_PUBLIC_LISTENING_ENABLED:'false'
 };
-const local = {...common,PORT:'4001',COSMIC_DELIVERY_SANDBOX:'1',MONGODB_URI:uri,COSMIC_STUDIO_VAULT:'local-review'};
+const local = {...common,...(firstSale?{COSMIC_FIRST_SALE:'1'}:{}),PORT:'4001',COSMIC_DELIVERY_SANDBOX:'1',MONGODB_URI:uri,COSMIC_STUDIO_VAULT:'local-review'};
 function requireSafe(ok,message){
   if(!ok) throw Object.assign(new Error(message),{safe:true});
 }
 function validate(env){
+  requireSafe(env.COSMIC_FIRST_SALE===local.COSMIC_FIRST_SALE && (!firstSale||env.COSMIC_DELIVERY_PAYMENTS==='test'),'Rehearsal requires test mode');
   for(const [key,value] of Object.entries(local)) requireSafe(env[key]===value,'Invalid sandbox '+key);
   const allowed=new Set();
   if(env.COSMIC_DELIVERY_PAYMENTS!==undefined){
@@ -121,7 +124,28 @@ async function inspectDatabase(config,seed,pay,proof){
       const records=[new User({_id:owner,email:config.OPERATOR_EMAIL,role:'creator',creatorStatus:'active'}),
         new User({email:config.BUYER_EMAIL,role:'listener'})];
       for(const record of records)await record.validate();
+      // Seed only the authorized test fixture, never an existing offering.
+      let provider;
+      if(firstSale){
+        requireSafe(pay && db.databaseName==='cosmic-delivery-first-sale','Invalid rehearsal target');
+        const product=rows.find(o=>o.slug===testSettings.STUDIO_TEST_SLUG);
+        const env={...local,...testSettings,...Object.fromEntries(keys.map(k=>[k,config[k]])),
+          STUDIO_TEST_BUYER_ID:String(records[1]._id),SERVICES_OPERATOR_ID:String(owner)};
+        validate({...env,NEXTAUTH_SECRET:config.NEXTAUTH_SECRET});
+        fs.accessSync(path.join(root,'frontend/public/sandbox-covers/session-blueprint.png'),fs.constants.R_OK);
+        product.artwork='http://127.0.0.1:3001/sandbox-covers/session-blueprint.png';
+        provider={ownerId:String(owner),type:product.provider,enabled:true,revision:0};
+        requireSafe(await vault.verify(product,env)===900,'Expected USD 9.00');
+        // The catalog validator reads process.env. Run with only the validated sandbox settings.
+        const review=require('node:child_process').spawnSync(process.execPath,['-e',`
+          const {product,provider}=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
+          if(!require('./backend/lib/commerceCatalog').delivery(product,provider).sandbox)process.exit(1);
+        `],{cwd:root,env,input:JSON.stringify({product,provider}),timeout:5000});
+        requireSafe(review.status===0,'Catalog rejected the rehearsal product');
+        product.status='published';
+      }
       await users.insertMany(records.map(r=>r.toObject()));
+      if(provider)await db.collection('commerceproviders').insertOne(provider);
       await offers.insertMany(rows);
     }
     const operator=await users.findOne({email:config.OPERATOR_EMAIL,role:'creator',creatorStatus:'active'});
@@ -139,14 +163,15 @@ async function inspectDatabase(config,seed,pay,proof){
 }
 async function main(action){
   const pay=process.argv[3]==='--payment-test';
-  requireSafe(process.argv.length<=4&&(!process.argv[3]||pay),'Only --payment-test is supported');
+  requireSafe(firstSale ? process.argv.length===5&&pay&&['check','provision-empty','backend','frontend','proof'].includes(action)
+    : process.argv.length<=4&&(!process.argv[3]||pay),'Use --payment-test with optional --first-sale');
   if(action==='init'){init(pay);return;}
   requireSafe((action==='proof'&&pay)||['check','mongo','provision-empty','backend','frontend'].includes(action),'Use init, check, mongo, provision-empty, backend or frontend');
   requireSafe(Number(process.versions.node.split('.')[0])>=20,'Node 20+ required');
   drafts();
   for(const f of vault.files)await vault.read(f.slug,f.id,local);
-  console.log('PASS: 3 verified local PDFs, 7 draft templates. Fixed loopback 27187 / cosmic-delivery-review. Offline file checks only.');
-  const needsKeys=pay&&['check','backend'].includes(action);
+  console.log('PASS: 3 verified local PDFs, 7 draft templates. Fixed loopback 27187 / '+name+'. Offline file checks only.');
+  const needsKeys=pay&&(['check','backend'].includes(action)||(firstSale&&action==='provision-empty'));
   const config=settings(needsKeys);
   if(needsKeys)console.log('Session Blueprint test configuration present. Provider, identities and webhook not verified.');
   console.log('Configured OAuth providers:',oauthProviders(config).join(', '), 'Login unverified.');

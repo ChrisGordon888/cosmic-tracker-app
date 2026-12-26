@@ -55,7 +55,7 @@ for(const dev of [false,true])test((dev?'development':'sandbox')+' raw signed Ex
   await Offer.insertMany(rows.map(o=>({...o,ownerId:owner,...(o.slug===row.slug?{_id:row._id}:{})})));
   await Provider.create({ownerId:owner,type:row.provider,enabled:true});
  }else{
-  t.mock.method(Offer,'findOne',q=>({lean:async()=>Object.keys(q).every(k=>row[k]===q[k])?row:null}));
+  t.mock.method(Offer,'findOne',q=>({select(){return this;},lean:async()=>Object.keys(q).every(k=>row[k]===q[k])?row:null}));
   t.mock.method(Provider,'exists',async()=>true);
  }
  let session,created=0;
@@ -109,8 +109,15 @@ for(const dev of [false,true])test((dev?'development':'sandbox')+' raw signed Ex
   assert.equal(listed.length,2);
   assert.ok(listed.every(o=>o.sandbox&&!o.assetIds&&!o.ownerId&&!o.href));
  }
+ const statusRoute='status/session-blueprint';
+ assert.equal((await request(statusRoute,'')).status,401);
+ assert.equal((await request(statusRoute,'owner')).status,403);
+ assert.equal((await request('status/unlisted')).status,403);
+ assert.deepEqual(await (await request(statusRoute)).json(),{status:'new'});
+ assert.equal(await Order.countDocuments(),0);
  assert.equal((await start('owner')).status,403);
  assert.equal((await start()).status,200);
+ assert.deepEqual(await (await request(statusRoute)).json(),{status:'pending'});
  const receipt='orders/'+session.client_reference_id;
  // A cancel redirect leaves an unpaid session open. Retrying resumes it.
  assert.equal((await request(receipt+'/0')).status,403);
@@ -142,6 +149,7 @@ for(const dev of [false,true])test((dev?'development':'sandbox')+' raw signed Ex
  }
  assert.equal((await Order.findOne().lean()).downloadCount,2);
  await proof();
+ assert.deepEqual(await (await request(statusRoute)).json(),{status:'paid',receipt:session.client_reference_id});
  assert.equal((await request('orders','')).status,401);
  assert.equal((await request('orders','owner')).status,403);
  const history=await (await request('orders')).json();
@@ -159,4 +167,8 @@ for(const dev of [false,true])test((dev?'development':'sandbox')+' raw signed Ex
   assert.equal(orders[0].downloadCount,2);
   assert.equal((await request(receipt+'/0')).status,200);
  }
+ await Order.updateOne({_id:session.client_reference_id},{$set:{expiresAt:new Date(0)}});
+ assert.deepEqual(await (await request(statusRoute)).json(),{status:'ended',receipt:session.client_reference_id});
+ assert.equal((await request(receipt+'/0')).status,403);
+ assert.equal(created,1);
 });

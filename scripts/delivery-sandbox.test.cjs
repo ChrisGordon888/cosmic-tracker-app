@@ -59,3 +59,17 @@ test('delivery requires a complete OAuth pair and ignores unconfigured providers
  assert.throws(()=>oauthProviders({}),/OAuth pair/);
  assert.throws(()=>oauthProviders({GOOGLE_ID:'fixture',GOOGLE_SECRET:' ',GITHUB_SECRET:'fixture'}),/OAuth pair/);
 });
+test('first sale target is fixed and cannot run without test mode or cross into history',()=>{
+ const {spawnSync}=require('node:child_process');
+ const script=`
+ const {local,validate}=require('./scripts/delivery-sandbox.cjs');
+ const assert=require('node:assert/strict');
+ assert.equal(local.MONGODB_URI,'mongodb://127.0.0.1:27187/cosmic-delivery-first-sale?directConnection=true');
+ const env={...local,NEXTAUTH_SECRET:'x'.repeat(32),SERVICES_OPERATOR_ID:'1'.repeat(24)};
+ assert.throws(()=>validate(env));
+ Object.assign(env,{COSMIC_DELIVERY_PAYMENTS:'test',STUDIO_TEST_BUYER_ID:'2'.repeat(24),STUDIO_TEST_SLUG:'session-blueprint',STUDIO_TEST_ORIGIN:'http://localhost:3001',STRIPE_SECRET_KEY:'sk_test_fixture',STUDIO_TEST_WEBHOOK_SECRET:'whsec_fixture'});
+ validate(env);
+ for(const db of ['cosmic-delivery-review','cosmic-tracker'])assert.throws(()=>validate({...env,MONGODB_URI:local.MONGODB_URI.replace('cosmic-delivery-first-sale',db)}));`;
+ const run=spawnSync(process.execPath,['-e',script],{cwd:require('node:path').resolve(__dirname,'..'),env:{COSMIC_FIRST_SALE:'1'}});
+ assert.equal(run.status,0);
+});

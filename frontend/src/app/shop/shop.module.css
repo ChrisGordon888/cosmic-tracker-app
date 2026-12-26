@@ -196,3 +196,6 @@
 .detail .note {grid-template-columns:minmax(0,1fr)}
 .detail .note a {color:var(--ice);border:1px solid var(--edge);padding:.8rem 1rem;border-radius:.8rem;background:var(--metal-surface);overflow-wrap:anywhere}
 .detail .note button {border:1px solid var(--gold);border-radius:2rem;justify-content:center;color:var(--gold)}
+.purchase {display:flex;align-items:center;min-height:44px;margin-top:.65rem;color:var(--gold);font-weight:600;overflow-wrap:anywhere}
+.purchase:focus-visible {outline:2px solid currentColor;outline-offset:4px}
+.detail :global(.offer-action) :global(.commerce-cta) {max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:center}

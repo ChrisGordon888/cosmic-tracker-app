@@ -25,7 +25,7 @@ function ReceiptView({id}:{id:string}){
   <p className={styles.label}>Stripe sandbox · no live charge</p>
   <h1>{order?.title||'Test order'}</h1>
   {order?.state==='paid'&&order.expiresAt&&<p>Repeat downloads are available until <time dateTime={order.expiresAt}>{new Date(order.expiresAt).toLocaleString()}</time>. Save your copies before access ends.</p>}
-  <p role="status">{error||(!order?'Checking payment…':order.state==='pending'?'Payment has not been verified. Refresh after confirmation.':order.state==='paid'?'Payment verified.':'Access unavailable · '+order.state)}</p>
+  <p role="status">{error||(!order?'Checking payment…':order.state==='pending'?'Payment has not been verified. Refresh after confirmation.':order.state==='paid'?'Payment verified.':order.state==='unavailable'?'Downloads are unavailable. The 24-hour window may have ended. Ask the operator to review this receipt before retrying.':'Access unavailable · '+order.state)}</p>
   {order?.state==='paid'&&order.files.map(file=><a key={file.index} href={url+'/'+file.index} download>{file.name} · {(file.size/1024).toFixed(1)} KiB ↓</a>)}
   <button onClick={()=>{setOrder(null);fail('');refresh(attempt+1);}}>Refresh order</button>
  </section>;
