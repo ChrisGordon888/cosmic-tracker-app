@@ -1,0 +1,12 @@
+.panel {max-width:100%;min-width:0;margin-block:1.5rem;display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem}
+.panel summary {cursor:pointer;padding:.85rem;color:#f4d599}
+.panel fieldset {min-width:0}
+.tools {display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.tools label {flex:1 1 12rem;min-width:0}
+.panel :is(select,input) {max-width:100%}
+.scroll {overflow:auto;max-height:28rem;border:1px solid #91c2dc42;border-radius:.85rem}
+.panel table {border-collapse:collapse;width:100%;font-size:.9rem}
+.panel :is(td,th,caption) {padding:.8rem;text-align:left;border-bottom:1px solid #91c2dc32;min-width:8rem;overflow-wrap:anywhere}
+.panel th {position:sticky;top:0;background:#171e2a;color:#a8e5ee}
+.panel small {display:block;color:#aebccc}
+.panel :focus-visible {outline:2px solid #a8e5ee}

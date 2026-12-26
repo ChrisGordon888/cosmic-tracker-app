@@ -9,3 +9,23 @@ test('actual NextAuth route disables provider initialization and preserves signe
  compile('src/pages/api/auth/[...nextauth].ts',resolve,env());assert.equal(factories,0);assert.equal(options.providers.length,0);assert.equal(options.secret,env().NEXTAUTH_SECRET);assert.equal(options.session.strategy,'jwt');assert.equal(typeof options.callbacks.jwt,'function');
  compile('src/pages/api/auth/[...nextauth].ts',resolve,{...env(),COSMIC_STAGING_ANONYMOUS:undefined});assert.equal(factories,2);assert.equal(options.providers.length,2);
 });
+test('delivery NextAuth initializes Google alone and rejects an empty provider configuration',()=>{
+ const initialized=[];
+ function resolve(name){
+  if(name==='next-auth')return options=>options;
+  if(name.startsWith('next-auth/providers/'))return options=>{
+   initialized.push(name);
+   return options;
+  };
+  if(name==='@/server/anonymousStaging')return policy;
+  if(name==='@/server/backendAccessToken')return {};
+  throw Error(name);
+ }
+ const route='src/pages/api/auth/[...nextauth].ts';
+ const google={NEXTAUTH_SECRET:env().NEXTAUTH_SECRET,NEXT_PUBLIC_DELIVERY_OAUTH:'google',GOOGLE_ID:'fixture',GOOGLE_SECRET:'fixture'};
+ const options=compile(route,resolve,google).default;
+ assert.deepEqual(initialized,['next-auth/providers/google']);
+ assert.equal(options.providers.length,1);
+ assert.equal(options.session.strategy,'jwt');
+ assert.throws(()=>compile(route,resolve,{...google,GOOGLE_SECRET:''}),/configured OAuth/);
+});

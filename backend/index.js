@@ -7,10 +7,23 @@
  * ================================
  */
 
-if (process.env.COSMIC_LOCAL_STAGING === "1") {
+const deliverySandbox = process.env.COSMIC_DELIVERY_SANDBOX === "1";
+if (deliverySandbox) {
+    require("../scripts/delivery-sandbox.cjs").validate(process.env);
+} else if (process.env.COSMIC_LOCAL_STAGING === "1") {
     require("../scripts/staging-config.cjs").validateEffective(process.env, "backend");
 } else {
     require("dotenv").config();
+    if (process.env.COSMIC_DELIVERY_SANDBOX || process.env.COSMIC_STUDIO_VAULT === "local-review") {
+        throw new Error("Use the isolated delivery launcher.");
+    }
+}
+
+const developmentShop = process.env.COSMIC_STUDIO_VAULT === 'development-test'
+    ? require('./lib/studioDevelopment').settings(process.env) : null;
+const draftMode = require("./lib/studioVault").draftMode(process.env);
+if (process.env.COSMIC_STUDIO_VAULT?.endsWith("-drafts") && !draftMode) {
+    throw new Error("Draft PDF review requires local development on 3000/4000 and the expected catalog.");
 }
 
 const express = require("express");
@@ -82,11 +95,12 @@ async function startServer() {
     });
 
     app.get("/health", (req, res) => {
-        res.json({ status: "ok" });
+        res.json(deliverySandbox ? { status: "ok", deliverySandbox: true, paymentTest: process.env.COSMIC_DELIVERY_PAYMENTS === 'test' } : { status: "ok" });
     });
 
     try {
         console.log("🔌 Attempting MongoDB connection...");
+        if (deliverySandbox) require("../scripts/delivery-sandbox.cjs").validate(process.env);
         await mongoose.connect(process.env.MONGODB_URI);
         console.log("✅ Connected to MongoDB");
     } catch (error) {
@@ -94,6 +108,10 @@ async function startServer() {
         process.exit(1);
     }
 
+    if (developmentShop) {
+        await require('./lib/studioDevelopment').configure(process.env, mongoose.connection.db, developmentShop);
+        console.log('Studio development store ready · test payments only');
+    }
     app.use("/services", require("./routes/services"));
     app.use("/commerce", require("./routes/commerce"));
     app.use("/listening", require("./routes/listening"));
@@ -110,7 +128,7 @@ async function startServer() {
 
     const PORT = process.env.PORT || 4000;
 
-    app.listen(PORT, () => {
+    app.listen(PORT, ...(deliverySandbox || draftMode || developmentShop ? ["127.0.0.1"] : []), () => {
         console.log(`🚀 Server ready at http://localhost:${PORT}/graphql`);
     });
 }

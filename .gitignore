@@ -18,3 +18,9 @@ build/
 
 # system files
 .DS_Store
+
+# Paid deliverables stay outside source control and public assets.
+/product-assets/
+
+# First Delivery disposable database and operator configuration
+/.delivery-sandbox/

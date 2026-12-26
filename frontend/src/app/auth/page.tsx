@@ -6,6 +6,8 @@ import { signIn, useSession } from "next-auth/react";
 import "@/styles/authPage.css";
 import "@/styles/nexus.css";
 
+const deliveryProviders = process.env.NEXT_PUBLIC_DELIVERY_OAUTH?.split(",");
+
 function getCallbackUrl() {
   if (typeof window === "undefined") return "/nexus";
 
@@ -60,23 +62,23 @@ export default function AuthPage() {
             </Link>
           ) : (
             <>
-              <button
+              {(!deliveryProviders || deliveryProviders.includes("google")) && <button
                 type="button"
                 onClick={() => handleProviderSignIn("google")}
                 className="cosmic-auth-primary"
                 disabled={isLoading}
               >
                 Continue with Google
-              </button>
+              </button>}
 
-              <button
+              {(!deliveryProviders || deliveryProviders.includes("github")) && <button
                 type="button"
                 onClick={() => handleProviderSignIn("github")}
                 className="cosmic-auth-secondary"
                 disabled={isLoading}
               >
                 Continue with GitHub
-              </button>
+              </button>}
             </>
           )}
 

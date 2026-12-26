@@ -10,16 +10,24 @@ if (!nextAuthSecret) {
   throw new Error("NEXTAUTH_SECRET is not defined");
 }
 
+// Only the isolated delivery launcher supplies this public list of provider names.
+const deliveryProviders = process.env.NEXT_PUBLIC_DELIVERY_OAUTH?.split(",");
+const google = !deliveryProviders || (deliveryProviders.includes("google") &&
+  process.env.GOOGLE_ID?.trim() && process.env.GOOGLE_SECRET?.trim());
+const github = !deliveryProviders || (deliveryProviders.includes("github") &&
+  process.env.GITHUB_ID?.trim() && process.env.GITHUB_SECRET?.trim());
+if (!google && !github) throw new Error("Delivery sandbox requires a configured OAuth provider");
+
 export default NextAuth({
   providers: anonymousStaging(process.env) ? [] : [
-    GoogleProvider({
+    ...(google ? [GoogleProvider({
       clientId: process.env.GOOGLE_ID!,
       clientSecret: process.env.GOOGLE_SECRET!,
-    }),
-    GitHubProvider({
+    })] : []),
+    ...(github ? [GitHubProvider({
       clientId: process.env.GITHUB_ID!,
       clientSecret: process.env.GITHUB_SECRET!,
-    }),
+    })] : []),
   ],
 
   secret: nextAuthSecret,
