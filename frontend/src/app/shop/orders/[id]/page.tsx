@@ -1,6 +1,7 @@
 'use client';
 import {useParams} from 'next/navigation';
 import Link from 'next/link';
+import {useSession} from 'next-auth/react';
 import {useEffect,useState} from 'react';
 import styles from '../../shop.module.css';
 
@@ -23,12 +24,14 @@ function ReceiptView({id}:{id:string}){
  return <section className={styles.note}>
   <p className={styles.label}>Stripe sandbox · no live charge</p>
   <h1>{order?.title||'Test order'}</h1>
-  <p role="status">{error||(!order?'Checking payment…':order.state==='pending'?'Payment has not been verified. Refresh after confirmation.':order.state==='paid'?'Payment verified. Access ends '+new Date(order.expiresAt!).toLocaleString():'Access unavailable · '+order.state)}</p>
+  {order?.state==='paid'&&order.expiresAt&&<p>Repeat downloads are available until <time dateTime={order.expiresAt}>{new Date(order.expiresAt).toLocaleString()}</time>. Save your copies before access ends.</p>}
+  <p role="status">{error||(!order?'Checking payment…':order.state==='pending'?'Payment has not been verified. Refresh after confirmation.':order.state==='paid'?'Payment verified.':'Access unavailable · '+order.state)}</p>
   {order?.state==='paid'&&order.files.map(file=><a key={file.index} href={url+'/'+file.index} download>{file.name} · {(file.size/1024).toFixed(1)} KiB ↓</a>)}
   <button onClick={()=>{setOrder(null);fail('');refresh(attempt+1);}}>Refresh order</button>
  </section>;
 }
 export default function ReceiptPage(){
+ const {data,status}=useSession();
  const {id}=useParams<{id:string}>()||{};
- return <main className={styles.detail}><Link href="/shop">← COSMIC Shop</Link>{id&&<ReceiptView key={id} id={id}/>}</main>;
+ return <main className={styles.detail}><Link href="/shop">← COSMIC Shop</Link>{status==='loading'?<p role="status">Checking sign-in…</p>:!data?.user?<Link href={'/auth?callbackUrl='+encodeURIComponent('/shop/orders/'+id)}>Sign in with the purchasing account →</Link>:id&&<ReceiptView key={id+data.user.id} id={id}/>}</main>;
 }

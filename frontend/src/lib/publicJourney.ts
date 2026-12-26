@@ -7,9 +7,16 @@ export const publicDestinations = [
   { href: '/shop', label: 'Shop', description: 'Music, services and creative tools', icon: '▱' },
   { href: '/creator', label: 'Creator', description: 'Build your own · sign-in and access required', icon: '⌑' },
 ];
+export const primaryDestinations = publicDestinations.filter(item =>
+  ['/nexus','/services','/media','/shop'].includes(item.href)
+);
+export function isRouteActive(path: string | null, href: string) {
+  const base = href.split('#')[0];
+  return path === base || (base !== '/' && base !== '/creator' && !!path?.startsWith(base+'/'));
+}
 export function isPublicWorld(path: string | null) {
   return path === '/demo/world' || /^\/releases\/[^/]+\/?$/.test(path ?? '');
 }
 export function isPublicJourney(path: string | null) {
-  return path === '/' || path === '/nexus' || path === '/services' || path?.startsWith('/services/') || path === '/media' || path === '/shop' || path?.startsWith('/shop/') || isPublicWorld(path);
+  return /^\/(artists\/[^/]+|realms\/(0|44|55|101|202|303)|find-your-realm)\/?$/.test(path ?? '') || path === '/' || path === '/nexus' || path === '/services' || path?.startsWith('/services/') || path === '/media' || path === '/shop' || path?.startsWith('/shop/') || isPublicWorld(path);
 }

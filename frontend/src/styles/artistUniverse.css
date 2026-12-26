@@ -302,3 +302,19 @@
 /* V3 uses the desktop renderer, with portrait framing instead of a second scene. */
 .artist-atlas-camera-controls{display:flex;gap:6px;justify-content:flex-end}.artist-atlas-camera-controls button{min-height:44px;min-width:44px}.artist-living-atlas>.artist-touch-controls{grid-template-columns:1fr 44px 44px}@media(max-width:600px){.artist-spatial-canvas{display:block!important;height:420px!important;min-height:360px}.artist-spatial-canvas .universe-canvas{height:100%;touch-action:none}.artist-spatial-heading{display:none!important}.artist-spatial-toolbar{margin:0}.artist-realm-navigation{margin:6px 0}.artist-catalog{scroll-margin-bottom:100px}}
 .artist-field-node[data-detail=false] strong{visibility:hidden}.artist-field-node[data-detail=false] .artist-field-art{width:22px;height:22px}.artist-field-node[data-detail=false]{min-height:44px;width:44px}
+
+/* All six destinations stay reachable without a horizontal gesture. */
+@media(max-width:899px){
+ .artist-universe .artist-spatial-stage .artist-realm-navigation {
+   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 12px;
+ }
+ .artist-universe .artist-spatial-stage .artist-realm-navigation button {
+   display:block;min-inline-size:0;width:100%;min-height:44px;padding:5px;white-space:normal;
+   font-size:.78rem;line-height:1.25;overflow-wrap:anywhere;text-wrap:balance;
+ }
+ .artist-universe .artist-realm-navigation button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--song-color)}
+ .artist-universe .artist-pills :is(a,button) {min-height:44px;display:inline-flex;align-items:center}
+}
+@media(max-width:374px){
+ .artist-universe .artist-spatial-stage .artist-realm-navigation {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

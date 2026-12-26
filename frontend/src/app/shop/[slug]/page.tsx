@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
+import {useSession} from 'next-auth/react';
 import {useParams} from 'next/navigation';
 import Link from 'next/link';
 import StudioArt from '../StudioArt';
@@ -12,6 +13,7 @@ import '@/styles/commerce.css';
 import styles from '../shop.module.css';
 
 function Product({slug}:{slug:string}) {
+    const {status}=useSession();
     const [offer,setOffer]=useState<CommerceOffer|null>(null);
     const [error,setError]=useState<'missing'|'failed'|null>(null);
     const [attempt,setAttempt]=useState(0);
@@ -38,7 +40,7 @@ function Product({slug}:{slug:string}) {
     if(!offer)return <CollectionState noun="this offering" loading={!error} failed={!!error}
         retry={()=>{setError(null);setAttempt(n=>n+1);}}/>;
     const edition=offer.sandbox && studio.find(item=>item.slug===offer.slug);
-    return <><title>{offer.seoTitle||offer.title}</title><meta name="description" content={offer.seoDescription||offer.description}/><OfferPresentation offer={offer} cover={edition?<StudioArt item={edition}/>:undefined}/></>;
+    return <><title>{offer.seoTitle||offer.title}</title><meta name="description" content={offer.seoDescription||offer.description}/><OfferPresentation offer={offer} checkoutSession={status} cover={edition?<StudioArt item={edition}/>:undefined}/></>;
 }
 
 export default function OfferPage(){

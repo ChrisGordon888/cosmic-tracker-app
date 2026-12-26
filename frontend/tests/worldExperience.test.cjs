@@ -144,3 +144,14 @@ test('Quiet public chrome never classifies the Signal Board or Creator workspace
   }
   assert.equal(publicDestinations.find(item => item.label === 'Creator').href, '/creator');
 });
+
+test('public navigation covers artist pages and all Realms without treating workshops as public',()=>{
+  const {isPublicJourney,isRouteActive}=load('lib/publicJourney.ts');
+  for(const id of [0,44,55,101,202,303])assert.ok(isPublicJourney('/realms/'+id));
+  assert.ok(isPublicJourney('/artists/artist'));
+  assert.ok(isPublicJourney('/find-your-realm'));
+  assert.ok(!isPublicJourney('/releases/example/board'));
+  assert.ok(!isPublicJourney('/creator'));
+  assert.ok(isRouteActive('/shop/orders/abc','/shop'));
+  assert.ok(!isRouteActive('/shopping','/shop'));
+});

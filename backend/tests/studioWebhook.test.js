@@ -142,6 +142,16 @@ for(const dev of [false,true])test((dev?'development':'sandbox')+' raw signed Ex
  }
  assert.equal((await Order.findOne().lean()).downloadCount,2);
  await proof();
+ assert.equal((await request('orders','')).status,401);
+ assert.equal((await request('orders','owner')).status,403);
+ const history=await (await request('orders')).json();
+ assert.equal(history.orders.length,1);
+ assert.deepEqual(Object.keys(history.orders[0]).sort(),['createdAt','id','state','title']);
+ assert.equal(history.orders[0].state,'paid');
+ assert.equal('orders/'+history.orders[0].id,receipt);
+ const {orderActivity}=require('../routes/studioDelivery');
+ assert.equal(await orderActivity(buyer,new Date(0)),null);
+ assert.deepEqual(await orderActivity(owner,new Date(0)),[{_id:'paid',orders:1,grants:2}]);
  if(dev){
   const report=await http(base+'assets/'+row._id,{headers:{Authorization:'Bearer '+jwt.sign({email:'owner@example.test'},secret,{expiresIn:'5m'})}});
   const {orders}=await report.json();

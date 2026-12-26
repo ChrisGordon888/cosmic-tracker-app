@@ -101,3 +101,16 @@ body :is(.creator-workspace-content,.commerce-shell,.signal-board-shell) dialog{
  .workspace-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .workspace-index a{padding:.375rem;font-size:.8rem}
 }
+
+/* Leave room for both navigation and the shared player when tabbing to controls. */
+#cosmic-navigation-menu {max-height:calc(100dvh - 5rem - env(safe-area-inset-bottom));overscroll-behavior:contain}
+.cosmic-chrome .public-nav-secondary summary {min-height:44px;line-height:44px}
+@media(max-width:899px){
+  html {scroll-padding-block:5rem var(--dock-space)}
+  body:has(.cosmic-mini-player:not(.is-minimized)) {--dock-space:calc(15rem + env(safe-area-inset-bottom))}
+  html:has(.cosmic-mini-player:not(.is-minimized)) {scroll-padding-bottom:calc(15rem + env(safe-area-inset-bottom))}
+  body :is(.studio-intake,.commerce-shell,.service-engagements,.creator-workspace-content,.artist-universe) :is(input:not([type=checkbox],[type=radio]),textarea,select) {font-size:16px;max-width:100%;min-inline-size:0}
+  body :is(.creator-workspace-content,.commerce-shell,.service-engagements) :is(summary,select,button) {min-height:44px;white-space:normal;overflow-wrap:anywhere}
+  body :is(.commerce-shell,.service-engagements,.creator-workspace-content) :is(article,section,fieldset,form,label,details) {min-inline-size:0;overflow-wrap:anywhere}
+  body .service-engagements .engagement-metrics {grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+}

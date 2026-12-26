@@ -25,6 +25,15 @@ function registerBuyer(router,wrap){
  router.post('/studio/buyer/checkout',express.json({limit:'2kb'}),wrap(async(req,res)=>{
   res.json(await studio.checkout(req.buyerId,req.body.slug));
  }));
+ router.get('/studio/buyer/orders',wrap(async(req,res)=>{
+  if(!vault.paymentTest(process.env))reject('Order history unavailable.',403);
+  const slugs=[...new Set(vault.files.map(f=>f.slug))].filter(slug=>vault.allowsProduct(process.env,slug));
+  const rows=await Order.find({ownerId:process.env.SERVICES_OPERATOR_ID,buyerId:req.buyerId,slug:{$in:slugs}})
+   .sort({createdAt:-1,_id:-1}).limit(12).select('title state createdAt expiresAt active').lean();
+  res.json({orders:rows.map(({_id,title,state,createdAt,expiresAt,active})=>({
+   id:String(_id),title,createdAt,state:state==='paid'&&(!active||!(expiresAt>new Date()))?'access ended':state
+  }))});
+ }));
  router.get('/studio/buyer/orders/:id',wrap(async(req,res)=>{
   res.json(await studio.access(req.buyerId,req.params.id));
  }));
@@ -85,4 +94,13 @@ function registerOperator(router,wrap){
   res.json(updated);
  }));
 }
-module.exports={registerBuyer,registerOperator};
+async function orderActivity(ownerId,since){
+ if(!vault.paymentTest(process.env)||ownerId!==process.env.SERVICES_OPERATOR_ID)return null;
+ const slugs=[...new Set(vault.files.map(f=>f.slug))].filter(slug=>vault.allowsProduct(process.env,slug));
+ return Order.aggregate([
+  {$match:{ownerId,slug:{$in:slugs},createdAt:{$gte:since}}},
+  {$group:{_id:'$state',orders:{$sum:1},grants:{$sum:'$downloadCount'}}},
+  {$sort:{_id:1}}
+ ]);
+}
+module.exports={registerBuyer,registerOperator,orderActivity};

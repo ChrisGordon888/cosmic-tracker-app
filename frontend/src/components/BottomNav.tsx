@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { usePlatformAccess } from "@/context/PlatformAccessProvider";
 import "@/styles/bottomNav.css";
 
-import { publicDestinations, isPublicJourney, isPublicWorld } from "@/lib/publicJourney";
+import { primaryDestinations, isRouteActive, isPublicJourney, isPublicWorld } from "@/lib/publicJourney";
 
 type BottomNavItem = { href: string; icon: string; label: string };
 
-const publicItems: BottomNavItem[] = publicDestinations.filter(i=>["/nexus","/media","/shop","/services"].includes(i.href));
+const publicItems: BottomNavItem[] = primaryDestinations;
 
 const memberItems: BottomNavItem[] = [
     { href: "/nexus", icon: "🎵", label: "Nexus" },
@@ -34,13 +34,6 @@ const adminItems: BottomNavItem[] = [
     { href: "/creator/library#catalog", icon: "☷", label: "Library" },
     { href: "/profile", icon: "👤", label: "Profile" },
 ];
-
-function isRouteActive(pathname: string | null, href: string) {
-    if (!pathname) return false;
-    href = href.split("#")[0];
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(`${href}/`);
-}
 
 export default function BottomNav() {
     const pathname = usePathname();

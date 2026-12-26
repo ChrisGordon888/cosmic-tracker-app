@@ -10,3 +10,16 @@
 .panel th {position:sticky;top:0;background:#171e2a;color:#a8e5ee}
 .panel small {display:block;color:#aebccc}
 .panel :focus-visible {outline:2px solid #a8e5ee}
+
+@media(max-width: 760px) {
+  .panel .scroll {max-height:none;border:0;overflow:visible}
+  .scroll :is(table,tbody,caption) {display:block;min-width:0}
+  .scroll thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .scroll tr {display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--metal-line);border-radius:1rem;background:var(--metal-surface);margin-bottom:.8rem;padding:1rem;gap:.5rem}
+  .panel .scroll td {min-width:0;border:0;padding:0}
+  .scroll td:first-child {font-weight:600}
+  .scroll td small {font-weight:400;margin-top:.25rem}
+  .scroll [data-label]::before {content:attr(data-label) " · ";color:var(--metal-gold)}
+  .scroll td:last-child {display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+  .scroll td a {display:inline-flex;align-items:center;min-height:44px}
+}

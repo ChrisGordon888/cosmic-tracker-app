@@ -7,6 +7,7 @@ import CollectionState from '@/components/cohesion/CollectionState';
 import Etching from '@/components/cohesion/Etching';
 import {usePublicCollection} from '@/components/cohesion/usePublicCollection';
 import {studio, type StudioItem} from '@/lib/studioCollection';
+import RecentOrders from './RecentOrders';
 import StudioArt from './StudioArt';
 import {commerceCategories, shopTopics, type CommerceOffer} from '@/lib/commerce';
 import {collections, shopDiscovery, studioDraftCards} from '@/lib/shopDiscovery';
@@ -93,6 +94,7 @@ export default function Shop() {
         <nav className={styles.bar} aria-label="Shop categories">
             {['All',...shopTopics].map(topic=><button key={topic} type="button" aria-pressed={filter===topic} onClick={()=>{setFilter(topic);setCollection('All');}}>{topic}</button>)}
         </nav>
+        {operator&&offers?.some(o=>o.sandbox)&&<RecentOrders key={operator}/>}
         <div id="studio">
             {lead?<Link className={styles.feature} href={'/shop/'+lead.slug}>
                 {!lead.artwork && studio.some(item=>item.slug===lead.slug)
